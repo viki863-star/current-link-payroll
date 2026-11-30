@@ -524,27 +524,132 @@
         <i class="fa-solid fa-box" style="color:#059669"></i> Parts / Supplier Bills
     </div>
 
-    <div class="vp-card">
-        <div class="vp-card-head"><h3>Add Maintenance Entry</h3></div>
-        <div class="vp-card-body">
-            <form method="POST" action="{{ url_for('supplier.supplier_bill_add') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="vehicle_plate" value="{{ v.plate_no }}">
-                <div class="vp-form-grid">
-                    <div><label class="form-label">Supplier</label><select name="supplier_id" class="form-control" required><option value="">Select</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.supplier_name }}</option>{% endfor %}</select></div>
-                    <div><label class="form-label">Bill No</label><input type="text" name="bill_no" class="form-control" required></div>
-                    <div><label class="form-label">Date</label><input type="date" name="bill_date" value="{{ date.today().isoformat() }}" class="form-control" required></div>
-                    <div><label class="form-label">Amount (excl. Tax)</label><input type="number" name="amount" step="0.01" min="0" placeholder="0" class="form-control" required></div>
-                    <div style="grid-column:1/-1;display:flex;gap:8px;align-items:end">
-                        <div style="flex:1"><label class="form-label">Items</label><input type="text" name="description" placeholder="Oil filter, Diesel filter..." class="form-control"></div>
-                        <input type="hidden" name="is_tax_bill" value="on">
-                        <div style="width:80px"><label class="form-label">Disc</label><input type="number" name="discount" step="0.01" min="0" placeholder="0" class="form-control"></div>
+<style>
+.me-entry-card{border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+.me-entry-head{background:linear-gradient(135deg,#f8fafc,#eaf2fb);padding:14px 18px;border-bottom:1px solid #e2e8f0}
+.me-entry-head h3{margin:0;font-size:.95rem;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px}
+.me-entry-body{padding:18px}
+.me-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.me-field{display:flex;flex-direction:column;gap:6px}
+.me-field.span-2{grid-column:1/-1}
+.me-label{font-size:.7rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.4px}
+.me-req{color:#dc2626}
+.me-input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#0f172a;font-size:.85rem;font-family:inherit;outline:none;transition:all .15s}
+.me-input:focus{border-color:var(--primary,#1c568b);box-shadow:0 0 0 3px rgba(28,86,139,.1)}
+.me-input::placeholder{color:#94a3b8}
+.me-amount-wrap{position:relative}
+.me-amount-prefix{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.75rem;font-weight:700;color:#64748b;pointer-events:none}
+.me-amount-input{padding-left:48px;text-align:right;font-weight:700}
+.me-tax{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;cursor:pointer}
+.me-switch{position:relative;width:44px;height:24px;flex:none}
+.me-switch input{opacity:0;width:0;height:0;position:absolute}
+.me-switch .slider{position:absolute;inset:0;background:#cbd5e1;border-radius:24px;transition:.2s}
+.me-switch .slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.me-switch input:checked + .slider{background:var(--primary,#1c568b)}
+.me-switch input:checked + .slider:before{transform:translateX(20px)}
+.me-tax-text{font-size:.82rem;font-weight:600;color:#334155}
+.me-tax-hint{font-size:.7rem;color:#64748b;margin-top:3px}
+.me-summary{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:16px;padding:12px 14px;background:#f1f5f9;border-radius:10px}
+.me-summary-item{font-size:.78rem;color:#475569}
+.me-summary-item b{font-size:.9rem;color:#0f172a}
+.me-summary-item.vat b{color:#dc2626}
+.me-summary-item.total b{color:var(--primary,#1c568b);font-size:1rem}
+.me-submit{margin-top:14px;display:flex;align-items:center;gap:8px}
+@media(max-width:640px){.me-grid{grid-template-columns:1fr}.me-field.span-2{grid-column:auto}}
+</style>
+
+<div class="vp-card me-entry-card">
+    <div class="vp-card-head me-entry-head">
+        <h3><i class="fa-solid fa-file-invoice" style="color:var(--primary,#1c568b)"></i> Add Maintenance Entry</h3>
+        <span style="font-size:.72rem;color:#64748b;font-weight:600">Supplier bill / parts / maintenance</span>
+    </div>
+    <div class="vp-card-body me-entry-body">
+        <form id="maintenanceEntryForm" method="POST" action="{{ url_for('supplier.supplier_bill_add') }}" oninput="updateMaintenanceEntryTotals()" onchange="updateMaintenanceEntryTotals()">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="vehicle_plate" value="{{ v.plate_no }}">
+            <div class="me-grid">
+                <div class="me-field">
+                    <label class="me-label">Supplier <span class="me-req">*</span></label>
+                    <input type="text" name="supplier_id" class="me-input" list="vehicleSupplierList" required placeholder="Type supplier name" autocomplete="off" onfocus="this.select()">
+                    <datalist id="vehicleSupplierList">
+                        {% for s in suppliers %}<option value="{{ s.supplier_name }}">{% endfor %}
+                    </datalist>
+                    <div class="me-tax-hint">New supplier? Type the name — it will be created automatically.</div>
+                </div>
+                <div class="me-field">
+                    <label class="me-label">Bill No <span class="me-req">*</span></label>
+                    <input type="text" name="bill_no" class="me-input" required placeholder="e.g. 56255">
+                </div>
+                <div class="me-field">
+                    <label class="me-label">Date <span class="me-req">*</span></label>
+                    <input type="date" name="bill_date" class="me-input" required value="{{ date.today().isoformat() }}">
+                </div>
+                <div class="me-field">
+                    <label class="me-label">Amount (excl. VAT) <span class="me-req">*</span></label>
+                    <div class="me-amount-wrap">
+                        <span class="me-amount-prefix">AED</span>
+                        <input type="number" name="amount" class="me-input me-amount-input" step="0.01" min="0" placeholder="0.00" required>
                     </div>
                 </div>
-                <div style="margin-top:12px"><button type="submit" class="btn btn-primary">Add Maintenance Entry</button></div>
-            </form>
-        </div>
+                <div class="me-field">
+                    <label class="me-label">Discount</label>
+                    <div class="me-amount-wrap">
+                        <span class="me-amount-prefix">AED</span>
+                        <input type="number" name="discount" class="me-input me-amount-input" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                </div>
+                <div class="me-field">
+                    <label class="me-label">VAT 5%</label>
+                    <label class="me-tax">
+                        <span class="me-switch">
+                            <input type="checkbox" name="is_tax_bill" checked>
+                            <span class="slider"></span>
+                        </span>
+                        <span>
+                            <span class="me-tax-text">Add 5% VAT</span>
+                            <span class="me-tax-hint" style="display:block">On = tax invoice, included in tax report</span>
+                        </span>
+                    </label>
+                </div>
+                <div class="me-field span-2">
+                    <label class="me-label">Items / Description</label>
+                    <input type="text" name="description" class="me-input" placeholder="Oil filter, Diesel filter...">
+                </div>
+            </div>
+            <div class="me-summary">
+                <span class="me-summary-item">Net after discount: AED <b id="meNet">0.00</b></span>
+                <span class="me-summary-item vat">VAT 5%: AED <b id="meVat">0.00</b></span>
+                <span class="me-summary-item total">Bill total: AED <b id="meTotal">0.00</b></span>
+            </div>
+            <div class="me-submit">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus" style="margin-right:6px"></i> Add Maintenance Entry</button>
+            </div>
+        </form>
     </div>
+</div>
+
+<script>
+function updateMaintenanceEntryTotals(){
+    var form = document.getElementById('maintenanceEntryForm');
+    if(!form) return;
+    var amountField = form.querySelector('[name="amount"]');
+    var discountField = form.querySelector('[name="discount"]');
+    var vatField = form.querySelector('[name="is_tax_bill"]');
+    var amount = parseFloat(amountField && amountField.value) || 0;
+    var discount = parseFloat(discountField && discountField.value) || 0;
+    var net = amount - discount;
+    if(net < 0) net = 0;
+    var vat = (vatField && vatField.checked) ? amount * 0.05 : 0;
+    var total = amount + vat;
+    var netEl = document.getElementById('meNet');
+    var vatEl = document.getElementById('meVat');
+    var totalEl = document.getElementById('meTotal');
+    if(netEl) netEl.textContent = net.toFixed(2);
+    if(vatEl) vatEl.textContent = vat.toFixed(2);
+    if(totalEl) totalEl.textContent = total.toFixed(2);
+}
+document.addEventListener('DOMContentLoaded', updateMaintenanceEntryTotals);
+</script>
 
     <div class="vp-card">
         <div class="vp-card-head"><h3>Parts History</h3><span style="font-size:.78rem;color:#868e96;font-weight:600">{{ supplier_bills|length }} bills</span></div>

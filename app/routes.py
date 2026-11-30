@@ -17597,7 +17597,7 @@ def _fleet_maintenance_summary(db, month_value: str):
 
 
 def _fleet_maintenance_tax_report(db, filters):
-    """UAE VAT input register from maintenance papers and approved staff jobs.
+    """UAE VAT input register from maintenance papers, staff jobs and supplier bills.
 
     UAE VAT law (Federal Decree-Law No. 8 of 2017):
     - Input VAT is recoverable ONLY when you hold a valid tax invoice from a
@@ -17725,8 +17725,73 @@ def _fleet_maintenance_tax_report(db, filters):
         job_params,
     ).fetchall()
 
-    tax_rows = list(tax_rows) + list(job_tax_rows)
-    no_tax_rows = list(no_tax_rows) + list(job_no_tax_rows)
+    # Vehicle "Add Maintenance Entry" form saves supplier bills with an optional
+    # 5% VAT toggle. Include those bills in the same VAT register: VAT bills in
+    # the recoverable section, non-VAT bills in the no-claim section.
+    bill_where = []
+    bill_params = []
+    if month:
+        bill_where.append(
+            "SUBSTR(COALESCE(NULLIF(sb.bill_date, ''), SUBSTR(CAST(sb.created_at AS TEXT), 1, 10)), 1, 7) = ?"
+        )
+        bill_params.append(month)
+    if filters.get("vehicle_id"):
+        bill_where.append("sb.vehicle_plate = ?")
+        bill_params.append(filters["vehicle_id"])
+    bill_clause = (" WHERE " + " AND ".join(bill_where)) if bill_where else ""
+    bill_prefix = " AND " if bill_clause else " WHERE "
+
+    bill_base = """
+        FROM supplier_bills sb
+        LEFT JOIN suppliers sup ON sup.id = sb.supplier_id
+    """
+
+    bill_tax_rows = db.execute(
+        f"""
+        SELECT
+            ('BILL-' || sb.bill_no) AS paper_no,
+            sb.bill_date AS paper_date,
+            COALESCE(NULLIF(sb.vehicle_plate, ''), '-') AS vehicle_no,
+            COALESCE(NULLIF(sup.supplier_name, ''), '-') AS supplier_name,
+            COALESCE(NULLIF(sup.trn, ''), '-') AS supplier_trn,
+            COALESCE(NULLIF(sb.bill_no, ''), '-') AS bill_no,
+            sb.description AS work_summary,
+            (COALESCE(sb.net_amount, 0) + COALESCE(sb.discount, 0)) AS net_amount,
+            COALESCE(sb.vat_amount, 0) AS vat_amount,
+            COALESCE(sb.total_amount, 0) AS total_amount,
+            'Tax Invoice' AS tax_mode,
+            'Supplier Bill' AS staff_name
+        {bill_base}
+        {bill_clause}{bill_prefix}COALESCE(sb.vat_amount, 0) > 0
+        ORDER BY sb.bill_date DESC, sb.id DESC
+        """,
+        bill_params,
+    ).fetchall()
+
+    bill_no_tax_rows = db.execute(
+        f"""
+        SELECT
+            ('BILL-' || sb.bill_no) AS paper_no,
+            sb.bill_date AS paper_date,
+            COALESCE(NULLIF(sb.vehicle_plate, ''), '-') AS vehicle_no,
+            COALESCE(NULLIF(sup.supplier_name, ''), '-') AS supplier_name,
+            COALESCE(NULLIF(sup.trn, ''), '-') AS supplier_trn,
+            COALESCE(NULLIF(sb.bill_no, ''), '-') AS bill_no,
+            sb.description AS work_summary,
+            (COALESCE(sb.net_amount, 0) + COALESCE(sb.discount, 0)) AS net_amount,
+            COALESCE(sb.vat_amount, 0) AS vat_amount,
+            COALESCE(sb.total_amount, 0) AS total_amount,
+            'Without Tax' AS tax_mode,
+            'Supplier Bill' AS staff_name
+        {bill_base}
+        {bill_clause}{bill_prefix}COALESCE(sb.vat_amount, 0) <= 0
+        ORDER BY sb.bill_date DESC, sb.id DESC
+        """,
+        bill_params,
+    ).fetchall()
+
+    tax_rows = list(tax_rows) + list(job_tax_rows) + list(bill_tax_rows)
+    no_tax_rows = list(no_tax_rows) + list(job_no_tax_rows) + list(bill_no_tax_rows)
 
     def _float(value):
         try:
