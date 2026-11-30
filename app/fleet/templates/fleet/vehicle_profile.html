@@ -439,23 +439,6 @@
     {% elif active_tab in ['jobs', 'parts'] %}
 
     <div class="vp-card">
-        <div class="vp-card-head"><h3>Add Maintenance Entry</h3></div>
-        <div class="vp-card-body">
-            <form method="POST" action="{{ url_for('fleet.vehicle_add_maintenance', plate_no=v.plate_no) }}" enctype="multipart/form-data">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="vp-form-grid">
-                    <div><label class="form-label">Date</label><input type="date" name="entry_date" value="{{ date.today().isoformat() }}" class="form-control"></div>
-                    <div><label class="form-label">Category</label><input type="text" name="category" placeholder="Engine, Tire, Brake..." list="catList" class="form-control"><datalist id="catList"><option value="Engine"><option value="Tire"><option value="Service"><option value="Brake"><option value="AC"><option value="Electrical"><option value="Body"><option value="Other"></datalist></div>
-                    <div><label class="form-label">Amount (AED)</label><input type="number" name="amount" step="0.01" min="0" placeholder="0" class="form-control"></div>
-                    <div><label class="form-label">Attachment</label><input type="file" name="attachment" accept=".pdf,.jpg,.jpeg,.png,.webp" style="font-size:0.82rem"></div>
-                    <div style="grid-column:1/-1"><label class="form-label">Description</label><input type="text" name="description" placeholder="Optional description" class="form-control"></div>
-                </div>
-                <div style="margin-top:12px"><button type="submit" class="btn btn-primary">Add Entry</button></div>
-            </form>
-        </div>
-    </div>
-
-    <div class="vp-card">
         {% set all_entries = approved_jobs + maintenance_papers_list %}
         <div class="vp-card-head">
             <h3>Maintenance Jobs</h3>
@@ -542,7 +525,7 @@
     </div>
 
     <div class="vp-card">
-        <div class="vp-card-head"><h3>Add Supplier Bill</h3></div>
+        <div class="vp-card-head"><h3>Add Maintenance Entry</h3></div>
         <div class="vp-card-body">
             <form method="POST" action="{{ url_for('supplier.supplier_bill_add') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -558,7 +541,7 @@
                         <div style="width:80px"><label class="form-label">Disc</label><input type="number" name="discount" step="0.01" min="0" placeholder="0" class="form-control"></div>
                     </div>
                 </div>
-                <div style="margin-top:12px"><button type="submit" class="btn btn-primary">Add Bill</button></div>
+                <div style="margin-top:12px"><button type="submit" class="btn btn-primary">Add Maintenance Entry</button></div>
             </form>
         </div>
     </div>
