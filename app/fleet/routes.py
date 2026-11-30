@@ -2432,6 +2432,197 @@ def vehicle_profile(plate_no):
         "to_company": round(company_total - p_company_due, 2),
     }
 
+    # ── Report tab: unified expense ledger for this vehicle ──
+    report_rows = []
+    report_total = 0.0
+    category_totals = {}
+    report_from_date = request.args.get("from_date", "")
+    report_to_date = request.args.get("to_date", "")
+    report_category = request.args.get("category", "")
+
+    def _in_range(d):
+        if not d:
+            return True
+        d = str(d)[:10]
+        if report_from_date and d < report_from_date:
+            return False
+        if report_to_date and d > report_to_date:
+            return False
+        return True
+
+    if active_tab == "report":
+        # 1. Fuel entries
+        for f in fuel_entries:
+            d = str(f["entry_date"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(f["total_amount"] or 0)
+            report_rows.append({
+                "date": d,
+                "category": "Fuel",
+                "description": f["notes"] or "Fuel refill",
+                "ref_no": f"FUEL-{f['id']}",
+                "amount": amt,
+                "vat": 0.0,
+                "total": amt,
+                "paid_by": f["supplier_name"] or "—",
+                "source": "fuel_entries",
+            })
+
+        # 2. Maintenance jobs (approved only)
+        for j in approved_jobs_list:
+            d = str(j["created_at"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(j["amount"] or 0)
+            vat = float(j.get("tax_amount") or 0)
+            report_rows.append({
+                "date": d,
+                "category": "Maintenance",
+                "description": j["description"] or j["category"] or "Maintenance job",
+                "ref_no": f"JOB-{j['id']}",
+                "amount": amt,
+                "vat": vat,
+                "total": amt + vat,
+                "paid_by": j.get("supplier_name") or j.get("staff_name") or "—",
+                "source": "maintenance_jobs",
+            })
+
+        # 3. Maintenance papers
+        for p in maintenance_papers_list:
+            d = str(p.get("created_at") or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(p.get("total_amount") or 0)
+            vat = float(p.get("tax_amount") or 0)
+            report_rows.append({
+                "date": d,
+                "category": "Maintenance",
+                "description": p.get("description") or p.get("work_summary") or "Maintenance paper",
+                "ref_no": str(p.get("id") or "—"),
+                "amount": amt,
+                "vat": vat,
+                "total": amt,
+                "paid_by": p.get("staff_name") or "—",
+                "source": "maintenance_papers",
+            })
+
+        # 4. Supplier bills (Parts)
+        for b in supplier_bills:
+            d = str(b["bill_date"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(b["net_amount"] or 0)
+            vat = float(b["vat_amount"] or 0)
+            report_rows.append({
+                "date": d,
+                "category": "Parts",
+                "description": b["description"] or b["bill_no"] or "Supplier bill",
+                "ref_no": b["bill_no"] or f"BILL-{b['id']}",
+                "amount": amt,
+                "vat": vat,
+                "total": float(b["total_amount"] or 0),
+                "paid_by": b.get("supplier_name") or "—",
+                "source": "supplier_bills",
+            })
+
+        # 5. Traffic fines
+        for f in traffic_fines:
+            d = str(f["fine_date"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(f["fine_amount"] or 0)
+            report_rows.append({
+                "date": d,
+                "category": "Fines",
+                "description": f["fine_description"] or f["fine_type"] or "Traffic fine",
+                "ref_no": f"FINE-{f['id']}",
+                "amount": amt,
+                "vat": 0.0,
+                "total": amt,
+                "paid_by": f["fine_status"] or "—",
+                "source": "traffic_fines",
+            })
+
+        # 6. Ghadeer card transactions
+        if ghadeer_card:
+            gtxns = db.execute(
+                "SELECT * FROM ghadeer_transactions WHERE card_id = ? ORDER BY tx_date DESC, id DESC",
+                (ghadeer_card["id"],),
+            ).fetchall()
+            for g in gtxns:
+                d = str(g["tx_date"] or "")[:10]
+                if not _in_range(d):
+                    continue
+                amt = float(g["amount"] or 0)
+                report_rows.append({
+                    "date": d,
+                    "category": "Ghadeer (Water)",
+                    "description": g["notes"] or g["tx_type"] or "Ghadeer card transaction",
+                    "ref_no": g["ref_no"] or f"GTXN-{g['id']}",
+                    "amount": amt,
+                    "vat": 0.0,
+                    "total": amt,
+                    "paid_by": g["station"] or "—",
+                    "source": "ghadeer_transactions",
+                })
+
+        # 7. Partner ledger
+        for e in partner_entries:
+            d = str(e["entry_date"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(e["amount"] or 0)
+            report_rows.append({
+                "date": d,
+                "category": "Partner Ledger",
+                "description": e["description"] or f"{e['party']} account entry",
+                "ref_no": f"LED-{e['id']}",
+                "amount": amt,
+                "vat": 0.0,
+                "total": amt,
+                "paid_by": e["party"] or "—",
+                "source": "vehicle_partner_ledger",
+            })
+
+        # 8. Owner fund entries
+        try:
+            of_entries = db.execute(
+                "SELECT * FROM owner_fund_entries WHERE vehicle_no = ? ORDER BY entry_date DESC, id DESC",
+                (plate_no,),
+            ).fetchall()
+            for o in of_entries:
+                d = str(o["entry_date"] or "")[:10]
+                if not _in_range(d):
+                    continue
+                amt = float(o["amount"] or 0)
+                report_rows.append({
+                    "date": d,
+                    "category": "Owner Fund",
+                    "description": o["details"] or o["payment_method"] or "Owner fund entry",
+                    "ref_no": f"OF-{o['id']}",
+                    "amount": amt,
+                    "vat": 0.0,
+                    "total": amt,
+                    "paid_by": o["received_by"] or "—",
+                    "source": "owner_fund_entries",
+                })
+        except Exception:
+            pass
+
+        # Sort by date descending
+        report_rows.sort(key=lambda r: r["date"], reverse=True)
+
+        # Apply category filter
+        if report_category:
+            report_rows = [r for r in report_rows if r["category"] == report_category]
+
+        # Compute totals
+        report_total = sum(r["total"] for r in report_rows)
+        for r in report_rows:
+            cat = r["category"]
+            category_totals[cat] = category_totals.get(cat, 0.0) + r["total"]
+
     return render_template(
         "fleet/vehicle_profile.html",
         v=v,
@@ -2474,7 +2665,602 @@ def vehicle_profile(plate_no):
         battery_days_left=battery_days_left,
         battery=battery,
         date=date,
+        report_rows=report_rows,
+        report_total=report_total,
+        category_totals=category_totals,
+        report_from_date=report_from_date,
+        report_to_date=report_to_date,
+        report_category=report_category,
     )
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Vehicle Report Export — PDF & Excel
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@fleet_bp.route("/fleet/vehicles/<plate_no>/report/pdf", methods=["GET"])
+@_login_required("admin")
+def vehicle_quotation_report_pdf(plate_no):
+    """Generate a detailed expense report PDF for one vehicle."""
+    _touch_admin_workspace("fleet")
+    ensure_fleet_tables()
+    db = open_db()
+    v = _vehicle_full(plate_no)
+    if not v:
+        flash("Vehicle not found.", "error")
+        return redirect(url_for("fleet.vehicle_list"))
+
+    # Gather the same report data as the report tab
+    from_date = request.args.get("from_date", "")
+    to_date = request.args.get("to_date", "")
+    category = request.args.get("category", "")
+
+    def _in_range(d):
+        if not d:
+            return True
+        d = str(d)[:10]
+        if from_date and d < from_date:
+            return False
+        if to_date and d > to_date:
+            return False
+        return True
+
+    rows = []
+    # Fuel
+    fuel_entries = db.execute(
+        "SELECT id, vehicle_plate, entry_date, gallons, rate_per_gallon, total_amount, supplier_id, supplier_name, notes, source_expense_id, created_at FROM fuel_entries WHERE vehicle_plate = ? ORDER BY entry_date DESC, id DESC",
+        (plate_no,),
+    ).fetchall()
+    for f in fuel_entries:
+        d = str(f["entry_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(f["total_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Fuel",
+            "description": f["notes"] or "Fuel refill",
+            "ref_no": f"FUEL-{f['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": f["supplier_name"] or "—", "source": "fuel_entries",
+        })
+
+    # Maintenance jobs (approved)
+    approved_jobs = db.execute(
+        f"""SELECT {_MJ_LIST_COLS}, mj.tax_amount AS vat_amount, (mj.amount - mj.tax_amount) AS net_amount, COALESCE(s.full_name, 'Admin') AS staff_name FROM maintenance_jobs mj
+           LEFT JOIN field_staff s ON s.staff_id = mj.staff_id
+           WHERE mj.vehicle_id = ? AND mj.status = 'approved' ORDER BY mj.created_at DESC""",
+        (plate_no,),
+    ).fetchall()
+    for j in approved_jobs:
+        d = str(j["created_at"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(j["amount"] or 0)
+        vat = float(j.get("tax_amount") or 0)
+        rows.append({
+            "date": d, "category": "Maintenance",
+            "description": j["description"] or j["category"] or "Maintenance job",
+            "ref_no": f"JOB-{j['id']}", "amount": amt, "vat": vat, "total": amt + vat,
+            "paid_by": j.get("supplier_name") or j.get("staff_name") or "—", "source": "maintenance_jobs",
+        })
+
+    # Maintenance papers
+    raw_papers = db.execute(
+        """SELECT mp.paper_no AS id, vm.vehicle_no AS vehicle_id, mp.vehicle_id AS edit_vehicle_id,
+                  mp.total_amount AS amount, mp.work_summary AS description,
+                  mp.review_status AS status, mp.notes AS admin_notes,
+                  mp.attachment_path AS attachment_name, mp.created_at,
+                  'Maintenance' AS category, '' AS attachment_type,
+                  NULL AS attachment_data,
+                  mp.tax_mode AS tax_mode, mp.supplier_name AS supplier_name,
+                  mp.supplier_trn AS supplier_trn, mp.subtotal AS subtotal,
+                  mp.tax_amount AS vat_amount, mp.total_amount AS total_amount,
+                  COALESCE(s.full_name, '') AS staff_name
+           FROM maintenance_papers mp
+           JOIN vehicle_master vm ON vm.vehicle_id = mp.vehicle_id
+           LEFT JOIN field_staff s ON s.staff_id = mp.technician_code
+           WHERE vm.vehicle_no = ?
+           ORDER BY mp.created_at DESC""",
+        (plate_no,),
+    ).fetchall()
+    for p in raw_papers:
+        d = str(p["created_at"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(p["total_amount"] or 0)
+        vat = float(p["vat_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Maintenance",
+            "description": p["description"] or p["work_summary"] or "Maintenance paper",
+            "ref_no": str(p["id"] or "—"), "amount": amt, "vat": vat, "total": amt,
+            "paid_by": p["staff_name"] or "—", "source": "maintenance_papers",
+        })
+
+    # Supplier bills (Parts)
+    try:
+        supplier_bills = db.execute(
+            """SELECT sb.*, s.supplier_name FROM supplier_bills sb
+               JOIN suppliers s ON s.id = sb.supplier_id
+               WHERE sb.vehicle_plate = ? ORDER BY sb.bill_date DESC, sb.id DESC""",
+            (plate_no,),
+        ).fetchall()
+    except Exception:
+        supplier_bills = []
+    for b in supplier_bills:
+        d = str(b["bill_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(b["net_amount"] or 0)
+        vat = float(b["vat_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Parts",
+            "description": b["description"] or b["bill_no"] or "Supplier bill",
+            "ref_no": b["bill_no"] or f"BILL-{b['id']}", "amount": amt, "vat": vat, "total": float(b["total_amount"] or 0),
+            "paid_by": b.get("supplier_name") or "—", "source": "supplier_bills",
+        })
+
+    # Traffic fines
+    try:
+        traffic_fines = db.execute(
+            "SELECT * FROM traffic_fines WHERE plate_no = ? ORDER BY fine_date DESC",
+            (plate_no,),
+        ).fetchall()
+    except Exception:
+        traffic_fines = []
+    for f in traffic_fines:
+        d = str(f["fine_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(f["fine_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Fines",
+            "description": f["fine_description"] or f["fine_type"] or "Traffic fine",
+            "ref_no": f"FINE-{f['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": f["fine_status"] or "—", "source": "traffic_fines",
+        })
+
+    # Ghadeer card transactions
+    ghadeer_card = None
+    try:
+        ghadeer_card = db.execute(
+            """SELECT c.id, c.card_no, c.cardholder, c.status,
+                      COALESCE((SELECT SUM(amount) FROM ghadeer_transactions WHERE card_id = c.id), 0) AS balance
+                 FROM ghadeer_cards c
+                 WHERE c.vehicle_plate = ? AND c.status = 'Active'
+                 ORDER BY c.id LIMIT 1""",
+            (plate_no,),
+        ).fetchone()
+    except Exception:
+        pass
+    if ghadeer_card:
+        gtxns = db.execute(
+            "SELECT * FROM ghadeer_transactions WHERE card_id = ? ORDER BY tx_date DESC, id DESC",
+            (ghadeer_card["id"],),
+        ).fetchall()
+        for g in gtxns:
+            d = str(g["tx_date"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(g["amount"] or 0)
+            rows.append({
+                "date": d, "category": "Ghadeer (Water)",
+                "description": g["notes"] or g["tx_type"] or "Ghadeer card transaction",
+                "ref_no": g["ref_no"] or f"GTXN-{g['id']}", "amount": amt, "vat": 0.0, "total": amt,
+                "paid_by": g["station"] or "—", "source": "ghadeer_transactions",
+            })
+
+    # Partner ledger
+    partner_entries = db.execute(
+        "SELECT id, party, entry_date, description, amount, notes, created_at FROM vehicle_partner_ledger WHERE plate_no = ? ORDER BY entry_date DESC, id DESC",
+        (plate_no,),
+    ).fetchall()
+    for e in partner_entries:
+        d = str(e["entry_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(e["amount"] or 0)
+        rows.append({
+            "date": d, "category": "Partner Ledger",
+            "description": e["description"] or f"{e['party']} account entry",
+            "ref_no": f"LED-{e['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": e["party"] or "—", "source": "vehicle_partner_ledger",
+        })
+
+    # Owner fund entries
+    try:
+        of_entries = db.execute(
+            "SELECT * FROM owner_fund_entries WHERE vehicle_no = ? ORDER BY entry_date DESC, id DESC",
+            (plate_no,),
+        ).fetchall()
+    except Exception:
+        of_entries = []
+    for o in of_entries:
+        d = str(o["entry_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(o["amount"] or 0)
+        rows.append({
+            "date": d, "category": "Owner Fund",
+            "description": o["details"] or o["payment_method"] or "Owner fund entry",
+            "ref_no": f"OF-{o['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": o["received_by"] or "—", "source": "owner_fund_entries",
+        })
+
+    # Sort and filter
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    if category:
+        rows = [r for r in rows if r["category"] == category]
+
+    total = sum(r["total"] for r in rows)
+
+    # Build PDF
+    company = get_company_profile(db)
+    cp = dict(company) if company else {}
+    assets_dir = str(Path(current_app.root_path).parent / "app" / "static")
+    output_dir = current_app.config.get("GENERATED_BACKUP_DIR", "/tmp")
+
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.units import mm
+    from reportlab.lib import colors
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.enums import TA_CENTER, TA_RIGHT
+
+    pdf_path = Path(output_dir) / f"vehicle_report_{plate_no}.pdf"
+    doc = SimpleDocTemplate(str(pdf_path), pagesize=landscape(A4),
+                            leftMargin=12 * mm, rightMargin=12 * mm,
+                            topMargin=12 * mm, bottomMargin=12 * mm,
+                            title=f"Vehicle Expense Report - {plate_no}")
+
+    styles = {
+        "title": ParagraphStyle("t", fontName="Helvetica-Bold", fontSize=16, textColor=colors.HexColor("#1C568B"), alignment=TA_CENTER, spaceAfter=6),
+        "subtitle": ParagraphStyle("s", fontName="Helvetica", fontSize=9, textColor=colors.HexColor("#666666"), alignment=TA_CENTER, spaceAfter=10),
+        "cell": ParagraphStyle("c", fontName="Helvetica", fontSize=7.5, leading=9),
+        "cellb": ParagraphStyle("cb", fontName="Helvetica-Bold", fontSize=7.5, leading=9),
+        "cellr": ParagraphStyle("cr", fontName="Helvetica", fontSize=7.5, leading=9, alignment=TA_RIGHT),
+        "cellrb": ParagraphStyle("crb", fontName="Helvetica-Bold", fontSize=7.5, leading=9, alignment=TA_RIGHT),
+    }
+
+    def money(val):
+        return f"AED {val:,.2f}"
+
+    data = [[Paragraph("Date", styles["cellb"]), Paragraph("Category", styles["cellb"]),
+             Paragraph("Description", styles["cellb"]), Paragraph("Ref No", styles["cellb"]),
+             Paragraph("Amount (AED)", styles["cellb"]), Paragraph("VAT (AED)", styles["cellb"]),
+             Paragraph("Total (AED)", styles["cellb"]), Paragraph("Paid By", styles["cellb"]),
+             Paragraph("Source", styles["cellb"])]]
+
+    for r in rows:
+        data.append([
+            Paragraph(r["date"], styles["cell"]),
+            Paragraph(r["category"], styles["cell"]),
+            Paragraph(r["description"], styles["cell"]),
+            Paragraph(r["ref_no"], styles["cell"]),
+            Paragraph(money(r["amount"]), styles["cellr"]),
+            Paragraph(money(r["vat"]), styles["cellr"]),
+            Paragraph(money(r["total"]), styles["cellr"]),
+            Paragraph(r["paid_by"], styles["cell"]),
+            Paragraph(r["source"], styles["cell"]),
+        ])
+
+    data.append([
+        Paragraph("", styles["cell"]), Paragraph("", styles["cell"]),
+        Paragraph("<b>GRAND TOTAL</b>", styles["cellb"]), Paragraph("", styles["cell"]),
+        Paragraph(f"<b>{money(sum(r['amount'] for r in rows))}</b>", styles["cellrb"]),
+        Paragraph(f"<b>{money(sum(r['vat'] for r in rows))}</b>", styles["cellrb"]),
+        Paragraph(f"<b>{money(total)}</b>", styles["cellrb"]),
+        Paragraph("", styles["cell"]), Paragraph("", styles["cell"]),
+    ])
+
+    tbl = Table(data, colWidths=[22 * mm, 28 * mm, 55 * mm, 22 * mm, 24 * mm, 20 * mm, 24 * mm, 30 * mm, 20 * mm], repeatRows=1)
+    tbl.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1C568B")),
+        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#9AA5B1")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F5F9")]),
+        ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#EAF2FB")),
+        ("TOPPADDING", (0, 0), (-1, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+    ]))
+
+    elements = [
+        Paragraph(f"Vehicle Expense Report — {plate_no}", styles["title"]),
+        Paragraph(f"Company: {cp.get('company_name', 'Current Link')} &nbsp;|&nbsp; Generated: {date.today().strftime('%d-%b-%Y')} &nbsp;|&nbsp; Total: {money(total)}", styles["subtitle"]),
+        Spacer(1, 6),
+        tbl,
+    ]
+    doc.build(elements)
+
+    return send_file(str(pdf_path), as_attachment=True, download_name=f"vehicle_report_{plate_no}.pdf")
+
+
+@fleet_bp.route("/fleet/vehicles/<plate_no>/report/xlsx", methods=["GET"])
+@_login_required("admin")
+def vehicle_quotation_report_xlsx(plate_no):
+    """Generate a detailed expense report Excel file for one vehicle."""
+    _touch_admin_workspace("fleet")
+    ensure_fleet_tables()
+    db = open_db()
+    v = _vehicle_full(plate_no)
+    if not v:
+        flash("Vehicle not found.", "error")
+        return redirect(url_for("fleet.vehicle_list"))
+
+    from_date = request.args.get("from_date", "")
+    to_date = request.args.get("to_date", "")
+    category = request.args.get("category", "")
+
+    def _in_range(d):
+        if not d:
+            return True
+        d = str(d)[:10]
+        if from_date and d < from_date:
+            return False
+        if to_date and d > to_date:
+            return False
+        return True
+
+    rows = []
+    # Fuel
+    fuel_entries = db.execute(
+        "SELECT id, vehicle_plate, entry_date, gallons, rate_per_gallon, total_amount, supplier_id, supplier_name, notes, source_expense_id, created_at FROM fuel_entries WHERE vehicle_plate = ? ORDER BY entry_date DESC, id DESC",
+        (plate_no,),
+    ).fetchall()
+    for f in fuel_entries:
+        d = str(f["entry_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(f["total_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Fuel",
+            "description": f["notes"] or "Fuel refill",
+            "ref_no": f"FUEL-{f['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": f["supplier_name"] or "—", "source": "fuel_entries",
+        })
+
+    # Maintenance jobs (approved)
+    approved_jobs = db.execute(
+        f"""SELECT {_MJ_LIST_COLS}, mj.tax_amount AS vat_amount, (mj.amount - mj.tax_amount) AS net_amount, COALESCE(s.full_name, 'Admin') AS staff_name FROM maintenance_jobs mj
+           LEFT JOIN field_staff s ON s.staff_id = mj.staff_id
+           WHERE mj.vehicle_id = ? AND mj.status = 'approved' ORDER BY mj.created_at DESC""",
+        (plate_no,),
+    ).fetchall()
+    for j in approved_jobs:
+        d = str(j["created_at"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(j["amount"] or 0)
+        vat = float(j.get("tax_amount") or 0)
+        rows.append({
+            "date": d, "category": "Maintenance",
+            "description": j["description"] or j["category"] or "Maintenance job",
+            "ref_no": f"JOB-{j['id']}", "amount": amt, "vat": vat, "total": amt + vat,
+            "paid_by": j.get("supplier_name") or j.get("staff_name") or "—", "source": "maintenance_jobs",
+        })
+
+    # Maintenance papers
+    raw_papers = db.execute(
+        """SELECT mp.paper_no AS id, vm.vehicle_no AS vehicle_id, mp.vehicle_id AS edit_vehicle_id,
+                  mp.total_amount AS amount, mp.work_summary AS description,
+                  mp.review_status AS status, mp.notes AS admin_notes,
+                  mp.attachment_path AS attachment_name, mp.created_at,
+                  'Maintenance' AS category, '' AS attachment_type,
+                  NULL AS attachment_data,
+                  mp.tax_mode AS tax_mode, mp.supplier_name AS supplier_name,
+                  mp.supplier_trn AS supplier_trn, mp.subtotal AS subtotal,
+                  mp.tax_amount AS vat_amount, mp.total_amount AS total_amount,
+                  COALESCE(s.full_name, '') AS staff_name
+           FROM maintenance_papers mp
+           JOIN vehicle_master vm ON vm.vehicle_id = mp.vehicle_id
+           LEFT JOIN field_staff s ON s.staff_id = mp.technician_code
+           WHERE vm.vehicle_no = ?
+           ORDER BY mp.created_at DESC""",
+        (plate_no,),
+    ).fetchall()
+    for p in raw_papers:
+        d = str(p["created_at"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(p["total_amount"] or 0)
+        vat = float(p["vat_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Maintenance",
+            "description": p["description"] or p["work_summary"] or "Maintenance paper",
+            "ref_no": str(p["id"] or "—"), "amount": amt, "vat": vat, "total": amt,
+            "paid_by": p["staff_name"] or "—", "source": "maintenance_papers",
+        })
+
+    # Supplier bills (Parts)
+    try:
+        supplier_bills = db.execute(
+            """SELECT sb.*, s.supplier_name FROM supplier_bills sb
+               JOIN suppliers s ON s.id = sb.supplier_id
+               WHERE sb.vehicle_plate = ? ORDER BY sb.bill_date DESC, sb.id DESC""",
+            (plate_no,),
+        ).fetchall()
+    except Exception:
+        supplier_bills = []
+    for b in supplier_bills:
+        d = str(b["bill_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(b["net_amount"] or 0)
+        vat = float(b["vat_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Parts",
+            "description": b["description"] or b["bill_no"] or "Supplier bill",
+            "ref_no": b["bill_no"] or f"BILL-{b['id']}", "amount": amt, "vat": vat, "total": float(b["total_amount"] or 0),
+            "paid_by": b.get("supplier_name") or "—", "source": "supplier_bills",
+        })
+
+    # Traffic fines
+    try:
+        traffic_fines = db.execute(
+            "SELECT * FROM traffic_fines WHERE plate_no = ? ORDER BY fine_date DESC",
+            (plate_no,),
+        ).fetchall()
+    except Exception:
+        traffic_fines = []
+    for f in traffic_fines:
+        d = str(f["fine_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(f["fine_amount"] or 0)
+        rows.append({
+            "date": d, "category": "Fines",
+            "description": f["fine_description"] or f["fine_type"] or "Traffic fine",
+            "ref_no": f"FINE-{f['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": f["fine_status"] or "—", "source": "traffic_fines",
+        })
+
+    # Ghadeer card transactions
+    ghadeer_card = None
+    try:
+        ghadeer_card = db.execute(
+            """SELECT c.id, c.card_no, c.cardholder, c.status,
+                      COALESCE((SELECT SUM(amount) FROM ghadeer_transactions WHERE card_id = c.id), 0) AS balance
+                 FROM ghadeer_cards c
+                 WHERE c.vehicle_plate = ? AND c.status = 'Active'
+                 ORDER BY c.id LIMIT 1""",
+            (plate_no,),
+        ).fetchone()
+    except Exception:
+        pass
+    if ghadeer_card:
+        gtxns = db.execute(
+            "SELECT * FROM ghadeer_transactions WHERE card_id = ? ORDER BY tx_date DESC, id DESC",
+            (ghadeer_card["id"],),
+        ).fetchall()
+        for g in gtxns:
+            d = str(g["tx_date"] or "")[:10]
+            if not _in_range(d):
+                continue
+            amt = float(g["amount"] or 0)
+            rows.append({
+                "date": d, "category": "Ghadeer (Water)",
+                "description": g["notes"] or g["tx_type"] or "Ghadeer card transaction",
+                "ref_no": g["ref_no"] or f"GTXN-{g['id']}", "amount": amt, "vat": 0.0, "total": amt,
+                "paid_by": g["station"] or "—", "source": "ghadeer_transactions",
+            })
+
+    # Partner ledger
+    partner_entries = db.execute(
+        "SELECT id, party, entry_date, description, amount, notes, created_at FROM vehicle_partner_ledger WHERE plate_no = ? ORDER BY entry_date DESC, id DESC",
+        (plate_no,),
+    ).fetchall()
+    for e in partner_entries:
+        d = str(e["entry_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(e["amount"] or 0)
+        rows.append({
+            "date": d, "category": "Partner Ledger",
+            "description": e["description"] or f"{e['party']} account entry",
+            "ref_no": f"LED-{e['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": e["party"] or "—", "source": "vehicle_partner_ledger",
+        })
+
+    # Owner fund entries
+    try:
+        of_entries = db.execute(
+            "SELECT * FROM owner_fund_entries WHERE vehicle_no = ? ORDER BY entry_date DESC, id DESC",
+            (plate_no,),
+        ).fetchall()
+    except Exception:
+        of_entries = []
+    for o in of_entries:
+        d = str(o["entry_date"] or "")[:10]
+        if not _in_range(d):
+            continue
+        amt = float(o["amount"] or 0)
+        rows.append({
+            "date": d, "category": "Owner Fund",
+            "description": o["details"] or o["payment_method"] or "Owner fund entry",
+            "ref_no": f"OF-{o['id']}", "amount": amt, "vat": 0.0, "total": amt,
+            "paid_by": o["received_by"] or "—", "source": "owner_fund_entries",
+        })
+
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    if category:
+        rows = [r for r in rows if r["category"] == category]
+
+    total = sum(r["total"] for r in rows)
+
+    import io
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = f"Report {plate_no}"
+
+    header_fill = PatternFill("solid", fgColor="1C568B")
+    total_fill = PatternFill("solid", fgColor="EAF2FB")
+    thin = Side(style="thin", color="9AA5B1")
+    border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+    # Title
+    ws.merge_cells("A1:I1")
+    ws["A1"] = f"Vehicle Expense Report — {plate_no}"
+    ws["A1"].font = Font(bold=True, size=14, color="1C568B")
+    ws["A1"].alignment = Alignment(horizontal="center")
+
+    ws.merge_cells("A2:I2")
+    ws["A2"] = f"Company: Current Link  |  Generated: {date.today().strftime('%d-%b-%Y')}  |  Total: AED {total:,.2f}"
+    ws["A2"].font = Font(size=9, color="666666")
+    ws["A2"].alignment = Alignment(horizontal="center")
+
+    headers = ["Date", "Category", "Description", "Ref No", "Amount (AED)", "VAT (AED)", "Total (AED)", "Paid By", "Source"]
+    header_row = 4
+    for col, h in enumerate(headers, 1):
+        cell = ws.cell(row=header_row, column=col, value=h)
+        cell.font = Font(bold=True, color="FFFFFF", size=9)
+        cell.fill = header_fill
+        cell.border = border
+        cell.alignment = Alignment(horizontal="center")
+
+    r_idx = header_row + 1
+    for row in rows:
+        ws.cell(row=r_idx, column=1, value=row["date"])
+        ws.cell(row=r_idx, column=2, value=row["category"])
+        ws.cell(row=r_idx, column=3, value=row["description"])
+        ws.cell(row=r_idx, column=4, value=row["ref_no"])
+        ws.cell(row=r_idx, column=5, value=round(row["amount"], 2))
+        ws.cell(row=r_idx, column=6, value=round(row["vat"], 2))
+        ws.cell(row=r_idx, column=7, value=round(row["total"], 2))
+        ws.cell(row=r_idx, column=8, value=row["paid_by"])
+        ws.cell(row=r_idx, column=9, value=row["source"])
+        for col in range(1, 10):
+            ws.cell(row=r_idx, column=col).border = border
+            ws.cell(row=r_idx, column=col).font = Font(size=9)
+        r_idx += 1
+
+    # Total row
+    ws.cell(row=r_idx, column=3, value="GRAND TOTAL").font = Font(bold=True, size=9)
+    ws.cell(row=r_idx, column=5, value=round(sum(r["amount"] for r in rows), 2)).font = Font(bold=True, size=9)
+    ws.cell(row=r_idx, column=6, value=round(sum(r["vat"] for r in rows), 2)).font = Font(bold=True, size=9)
+    ws.cell(row=r_idx, column=7, value=round(total, 2)).font = Font(bold=True, size=9)
+    for col in range(1, 10):
+        ws.cell(row=r_idx, column=col).fill = total_fill
+        ws.cell(row=r_idx, column=col).border = border
+
+    # Column widths
+    widths = [12, 20, 40, 18, 15, 12, 15, 18, 18]
+    for col, w in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(col)].width = w
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+
+    output_dir = current_app.config.get("GENERATED_BACKUP_DIR", "/tmp")
+    xlsx_path = Path(output_dir) / f"vehicle_report_{plate_no}.xlsx"
+    with open(xlsx_path, "wb") as fh:
+        fh.write(buf.getvalue())
+
+    return send_file(str(xlsx_path), as_attachment=True, download_name=f"vehicle_report_{plate_no}.xlsx")
 
 
 def _partner_labels(db, plate_no):
