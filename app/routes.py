@@ -8725,6 +8725,36 @@ def register_routes(app: Flask) -> None:
             search_q=search_q,
         )
 
+    def _owner_fund_audit_details(entry):
+        """Build a complete, human-readable audit snapshot of an owner fund form."""
+        fields = (
+            ("entry_id", "entry_id"),
+            ("owner_name", "owner_name"),
+            ("entry_date", "entry_date"),
+            ("amount", "amount"),
+            ("received_by", "received_by"),
+            ("payment_method", "payment_method"),
+            ("transaction_type", "transaction_type"),
+            ("details", "details"),
+            ("vehicle_no", "vehicle_no"),
+        )
+        parts = []
+        owner_name = str(entry.get("owner_name") or "").strip()
+        entry_type = str(entry.get("transaction_type") or "").strip().upper()
+        parts.append(f"owner_name={owner_name or '-'}")
+        parts.append(f"owner fund type={entry_type or '-'}")
+        for label, key in fields:
+            value = entry.get(key)
+            if key == "amount":
+                try:
+                    value = f"AED {float(value):.2f}"
+                except (TypeError, ValueError):
+                    value = "" if value is None else str(value)
+            else:
+                value = "" if value is None else str(value)
+            parts.append(f"{label}={value.strip() or '-'}")
+        return " | ".join(parts)
+
     @app.route("/owner-fund", methods=["GET", "POST"])
     @_login_required("admin")
     def owner_fund():
@@ -8822,7 +8852,7 @@ def register_routes(app: Flask) -> None:
                                 "owner_fund_updated",
                                 entity_type="owner_fund",
                                 entity_id=values["entry_id"],
-                                details=f"{values['owner_name']} / AED {amount:.2f}",
+                                details=_owner_fund_audit_details(values),
                             )
                             message = "Owner fund entry updated."
                         else:
@@ -8847,7 +8877,7 @@ def register_routes(app: Flask) -> None:
                                 "owner_fund_created",
                                 entity_type="owner_fund",
                                 entity_id=values["owner_name"],
-                                details=f"{values['owner_name']} / AED {amount:.2f}",
+                                details=_owner_fund_audit_details(values),
                             )
                             message = "Owner fund entry saved."
                         db.commit()
@@ -8927,7 +8957,7 @@ def register_routes(app: Flask) -> None:
         db = open_db()
         entry = db.execute(
             """
-            SELECT id, owner_name, amount
+            SELECT id, owner_name, entry_date, amount, received_by, payment_method, transaction_type, details, vehicle_no
             FROM owner_fund_entries
             WHERE id = ?
             """,
@@ -8936,13 +8966,14 @@ def register_routes(app: Flask) -> None:
         if entry is None:
             flash("Owner fund entry not found.", "error")
             return redirect(url_for("owner_fund"))
+        audit_details = _owner_fund_audit_details(entry)
         db.execute("DELETE FROM owner_fund_entries WHERE id = ?", (entry_id,))
         _audit_log(
             db,
             "owner_fund_deleted",
             entity_type="owner_fund",
             entity_id=str(entry_id),
-            details=f"{entry['owner_name']} / AED {float(entry['amount']):.2f}",
+            details=audit_details,
         )
         db.commit()
         flash("Owner fund entry deleted.", "success")
