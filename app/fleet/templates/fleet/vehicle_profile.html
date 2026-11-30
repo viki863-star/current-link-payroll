@@ -284,13 +284,13 @@
     {% elif active_tab == 'overview' %}
 
     <div class="vp-kpi-row">
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ”§</div><div class="vp-kpi-label">Jobs</div><div class="vp-kpi-value">{{ v.job_count }}</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ’°</div><div class="vp-kpi-label">Total Cost</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(v.total_cost) }}</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">â›½</div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ“¦</div><div class="vp-kpi-label">Parts</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.0f"|format(parts_total_net) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-briefcase" style="color:#1c568b"></i></div><div class="vp-kpi-label">Jobs</div><div class="vp-kpi-value">{{ v.job_count }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-wallet" style="color:#dc2626"></i></div><div class="vp-kpi-label">Total Cost</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(v.total_cost) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-fuel" style="color:#ea580c"></i></div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-box" style="color:#059669"></i></div><div class="vp-kpi-label">Parts</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.0f"|format(parts_total_net) }}</div></div>
         {% if ghadeer_card %}
         <a class="vp-kpi" href="{{ url_for('fleet.ghadeer_card_detail', card_id=ghadeer_card.id) }}" style="text-decoration:none;cursor:pointer">
-            <div class="vp-kpi-icon">ðŸ’§</div>
+            <div class="vp-kpi-icon"><i class="fa-solid fa-tint" style="color:#0891b2"></i></div>
             <div class="vp-kpi-label">Ghadeer {{ ghadeer_card.card_no }}</div>
             <div class="vp-kpi-value" style="color:{{ '#2b8a3e' if ghadeer_card.balance|float >= 1000 else '#c92a2a' }}">AED {{ "%.0f"|format(ghadeer_card.balance|float) }}</div>
         </a>
@@ -639,7 +639,7 @@
                 <div><label style="font-size:.7rem;font-weight:700;color:#64748b;display:block;margin-bottom:3px">Warranty card (PDF/image)</label><input type="file" name="warranty_card" class="form-control" accept=".pdf,.png,.jpg,.jpeg" style="font-size:11px;padding:6px"></div>
                 <button type="submit" class="btn btn-primary btn-sm">Save</button>
                 {% if v.battery_warranty_card_name %}
-                <a href="{{ url_for('fleet.vehicle_battery_warranty_card', plate_no=v.plate_no) }}" class="btn btn-outline btn-sm" target="_blank">ðŸ“Ž View Card</a>
+                <a href="{{ url_for('fleet.vehicle_battery_warranty_card', plate_no=v.plate_no) }}" class="btn btn-outline btn-sm" target="_blank"><i class="fa-solid fa-id-card"></i> View Card</a>
                 {% endif %}
             </form>
             <div style="font-size:.68rem;color:#868e96;margin-top:6px">Start date + period (default 1 year) se expiry automatic calculate ho jati hai â€” sirf purchase date bharo. Battery icon live hai: warranty time kam hone par fill % bhi kam hota hai. Expiry dashboard alerts aur expiry report me bhi aata hai. Naya card upload karne par purana replace hoga; sirf dates badalne par card safe rehta hai.</div>
@@ -726,13 +726,13 @@
             <form method="POST" action="{{ url_for('fleet.vehicle_document_upload', plate_no=v.plate_no) }}" enctype="multipart/form-data" id="docUploadForm">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="doc-upload-box" id="dropZone" onclick="document.getElementById('docFileInput').click()">
-                    <div class="doc-upload-icon">ðŸ“</div>
+                    <div class="doc-upload-icon"><i class="fa-solid fa-upload"></i></div>
                     <div class="doc-upload-text">Click or drag files here to upload</div>
                     <div class="doc-upload-hint">Supports PDF, Images, and other document types</div>
                     <input type="file" name="doc_file" id="docFileInput" style="display:none" onchange="handleFileSelect(this)">
                 </div>
                 <div id="fileInfo" style="display:none;margin-top:12px;padding:10px 14px;background:#f0f7ff;border-radius:8px;align-items:center;gap:8px">
-                    <span style="font-size:1.1rem">ðŸ“Ž</span>
+                    <span style="font-size:1.1rem"><i class="fa-solid fa-id-card"></i></span>
                     <span id="fileName" style="font-size:.82rem;font-weight:600;flex:1"></span>
                     <button type="button" onclick="clearFile()" style="background:none;border:none;cursor:pointer;color:#dc2626;font-size:.82rem">Remove</button>
                 </div>
@@ -768,7 +768,7 @@
         {% if days_left < 0 %}{% set es = 'expired' %}{% elif days_left <= 30 %}{% set es = 'soon' %}{% else %}{% set es = 'valid' %}{% endif %}
         <div class="doc-card">
             <div class="doc-card-header">
-                <div class="doc-card-icon pdf">ðŸ‡¦ðŸ‡ª</div>
+                <div class="doc-card-icon pdf"><i class="fa-solid fa-file-pdf" style="color:#dc2626"></i></div>
                 <div class="doc-card-info"><div class="doc-card-name">{{ d.doc_name }}</div><div class="doc-card-meta"><span class="doc-card-type">Mulkiya</span><span>{{ v.plate_no }}</span></div></div>
             </div>
             {% if d.expiry_date %}<div class="doc-card-body" style="padding-top:0"><div class="doc-card-exp {{ es }}">{% if es == 'expired' %}Expired {{ d.expiry_date }}{% elif es == 'soon' %}Expires {{ d.expiry_date }} ({{ days_left }}d){% else %}Valid until {{ d.expiry_date }}{% endif %}</div></div>{% endif %}
@@ -776,9 +776,9 @@
             <div class="doc-card-footer">
                 <span class="doc-card-date">{{ d.uploaded_at|string|truncate(10, True, '') }}</span>
                 <div class="doc-card-actions">
-                    {% if d.doc_data or d.thumbnail_data %}<a href="{{ url_for('fleet.vehicle_document_view', plate_no=v.plate_no, doc_id=d.id) }}" target="_blank" title="View">ðŸ‘</a>{% endif %}
+                    {% if d.doc_data or d.thumbnail_data %}<a href="{{ url_for('fleet.vehicle_document_view', plate_no=v.plate_no, doc_id=d.id) }}" target="_blank" title="View"><i class="fa-solid fa-eye"></i></a>{% endif %}
                     <button type="button" onclick="openEditModal('{{ d.id }}','{{ d.doc_name|e }}','{{ (d.notes or '')|e }}','{{ d.expiry_date or '' }}')" title="Edit">âœ</button>
-                    <form method="post" action="{{ url_for('fleet.vehicle_document_delete', plate_no=v.plate_no, doc_id=d.id) }}" onsubmit="return confirm('Delete {{ d.doc_name }}?')" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn-del" title="Delete">ðŸ—‘</button></form>
+                    <form method="post" action="{{ url_for('fleet.vehicle_document_delete', plate_no=v.plate_no, doc_id=d.id) }}" onsubmit="return confirm('Delete {{ d.doc_name }}?')" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn-del" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
                 </div>
             </div>
         </div>
@@ -795,16 +795,16 @@
         <div class="doc-card">
             <div class="doc-card-header">
                 {% set ext = (d.doc_type or '')|lower %}
-                <div class="doc-card-icon {% if 'pdf' in ext %}pdf{% elif 'image' in ext %}image{% else %}other{% endif %}">{% if 'pdf' in ext %}ðŸ“„{% elif 'image' in ext %}ðŸ–¼{% else %}ðŸ“{% endif %}</div>
+                <div class="doc-card-icon {% if 'pdf' in ext %}pdf{% elif 'image' in ext %}image{% else %}other{% endif %}">{% if 'pdf' in ext %}<i class="fa-solid fa-file-pdf"></i>{% elif 'image' in ext %}<i class="fa-solid fa-image"></i>{% else %}<i class="fa-solid fa-file"></i>{% endif %}</div>
                 <div class="doc-card-info"><div class="doc-card-name">{{ d.doc_name }}</div><div class="doc-card-meta"><span class="doc-card-type">{{ d.doc_type or 'Unknown' }}</span></div></div>
             </div>
             {% if d.notes %}<div class="doc-card-body" style="padding-top:0"><div class="doc-card-notes">{{ d.notes }}</div></div>{% endif %}
             <div class="doc-card-footer">
                 <span class="doc-card-date">{{ d.uploaded_at|string|truncate(10, True, '') }}</span>
                 <div class="doc-card-actions">
-                    {% if d.doc_data %}<a href="{{ url_for('fleet.vehicle_document_view', plate_no=v.plate_no, doc_id=d.id) }}" target="_blank" title="View">ðŸ‘</a>{% endif %}
+                    {% if d.doc_data %}<a href="{{ url_for('fleet.vehicle_document_view', plate_no=v.plate_no, doc_id=d.id) }}" target="_blank" title="View"><i class="fa-solid fa-eye"></i></a>{% endif %}
                     <button type="button" onclick="openEditModal('{{ d.id }}','{{ d.doc_name|e }}','{{ (d.notes or '')|e }}','')" title="Edit">âœ</button>
-                    <form method="post" action="{{ url_for('fleet.vehicle_document_delete', plate_no=v.plate_no, doc_id=d.id) }}" onsubmit="return confirm('Delete {{ d.doc_name }}?')" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn-del" title="Delete">ðŸ—‘</button></form>
+                    <form method="post" action="{{ url_for('fleet.vehicle_document_delete', plate_no=v.plate_no, doc_id=d.id) }}" onsubmit="return confirm('Delete {{ d.doc_name }}?')" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn-del" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
                 </div>
             </div>
         </div>
@@ -815,7 +815,7 @@
 
     {% if not all_docs %}
     <div class="vp-card" style="margin-top:16px"><div class="vp-card-body" style="text-align:center;padding:40px">
-        <div style="font-size:2.5rem;margin-bottom:10px;opacity:.4">ðŸ“‚</div>
+        <div style="font-size:2.5rem;margin-bottom:10px;opacity:.4"><i class="fa-solid fa-folder-open" style="color:#cbd5e1"></i></div>
         <div style="font-weight:700;color:#495057;margin-bottom:4px">No documents uploaded yet</div>
         <div style="font-size:.82rem;color:#adb5bd">Upload Mulkiya, Insurance, and other vehicle documents above.</div>
     </div></div>
@@ -1009,7 +1009,7 @@
     {% elif active_tab == 'fines' %}
 
     <div class="vp-kpi-row" style="grid-template-columns:repeat(3,1fr)">
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸš¦</div><div class="vp-kpi-label">Total Fines</div><div class="vp-kpi-value" style="color:#dc2626">AED {{ "%.0f"|format(fines_total) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-triangle-exclamation" style="color:#dc2626"></i></div><div class="vp-kpi-label">Total Fines</div><div class="vp-kpi-value" style="color:#dc2626">AED {{ "%.0f"|format(fines_total) }}</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon">âœ…</div><div class="vp-kpi-label">Paid</div><div class="vp-kpi-value" style="color:#16a34a">AED {{ "%.0f"|format(fines_paid) }}</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon">â³</div><div class="vp-kpi-label">Pending</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fines_pending) }}</div></div>
     </div>
@@ -1065,7 +1065,7 @@
     </div>
     {% else %}
     <div class="vp-card" style="margin-top:16px"><div class="vp-card-body" style="text-align:center;padding:40px">
-        <div style="font-size:2rem;margin-bottom:8px;opacity:.4">ðŸš¦</div>
+        <div style="font-size:2rem;margin-bottom:8px;opacity:.4"><i class="fa-solid fa-triangle-exclamation" style="color:#94a3b8"></i></div>
         <div style="font-weight:600;color:#868e96">No traffic fines recorded</div>
     </div></div>
     {% endif %}
@@ -1076,10 +1076,10 @@
     {% set grand_total = (v.total_cost or 0) + fines_total %}
 
     <div class="vp-kpi-row">
-        <div class="vp-kpi"><div class="vp-kpi-icon">â›½</div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fuel_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ”§</div><div class="vp-kpi-label">Maintenance</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.0f"|format(v.total_cost or 0) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format(((v.total_cost or 0) / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ“¦</div><div class="vp-kpi-label">Parts</div><div class="vp-kpi-value" style="color:#16a34a">AED {{ "%.0f"|format(parts_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((parts_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸš¦</div><div class="vp-kpi-label">Fines</div><div class="vp-kpi-value" style="color:#dc2626">AED {{ "%.0f"|format(fines_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fines_total / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-fuel" style="color:#ea580c"></i></div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fuel_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-tools" style="color:#1d4ed8"></i></div><div class="vp-kpi-label">Maintenance</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.0f"|format(v.total_cost or 0) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format(((v.total_cost or 0) / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-box" style="color:#059669"></i></div><div class="vp-kpi-label">Parts</div><div class="vp-kpi-value" style="color:#16a34a">AED {{ "%.0f"|format(parts_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((parts_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-triangle-exclamation" style="color:#dc2626"></i></div><div class="vp-kpi-label">Fines</div><div class="vp-kpi-value" style="color:#dc2626">AED {{ "%.0f"|format(fines_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fines_total / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
     </div>
 
     <div class="vp-card">
@@ -1108,9 +1108,9 @@
     {% elif active_tab == 'partnership' %}
 
     <div class="vp-kpi-row">
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ’¼</div><div class="vp-kpi-label">Total Shared Expenses</div><div class="vp-kpi-value">AED {{ "{:,.2f}".format(partnership.total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ partnership.company_pct|round|int }}% company Â· {{ partnership.partner_pct|round|int }}% {{ partner_labels.partner }}</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ›ï¸</div><div class="vp-kpi-label">{{ partner_labels.company }} paid</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "{:,.2f}".format(partnership.company_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">hissa due: AED {{ "{:,.2f}".format(partnership.company_due) }}</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon">ðŸ¤</div><div class="vp-kpi-label">{{ partner_labels.partner }} paid</div><div class="vp-kpi-value" style="color:#7b1fa2">AED {{ "{:,.2f}".format(partnership.partner_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">hissa due: AED {{ "{:,.2f}".format(partnership.partner_due) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-handshake" style="color:#7c3aed"></i></div><div class="vp-kpi-label">Total Shared Expenses</div><div class="vp-kpi-value">AED {{ "{:,.2f}".format(partnership.total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ partnership.company_pct|round|int }}% company Â· {{ partnership.partner_pct|round|int }}% {{ partner_labels.partner }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-building" style="color:#1d4ed8"></i></div><div class="vp-kpi-label">{{ partner_labels.company }} paid</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "{:,.2f}".format(partnership.company_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">hissa due: AED {{ "{:,.2f}".format(partnership.company_due) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-user" style="color:#7b1fa2"></i></div><div class="vp-kpi-label">{{ partner_labels.partner }} paid</div><div class="vp-kpi-value" style="color:#7b1fa2">AED {{ "{:,.2f}".format(partnership.partner_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">hissa due: AED {{ "{:,.2f}".format(partnership.partner_due) }}</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon">âš–ï¸</div><div class="vp-kpi-label">Settlement (end mein kaun kitna dega)</div>
             <div class="vp-kpi-value" style="font-size:.9rem;line-height:1.45;{% if partnership.to_company > 0 %}color:#b91c1c{% elif partnership.to_company < 0 %}color:#b45309{% else %}color:#059669{% endif %}">
                 {% if partnership.to_company > 0 %}{{ partner_labels.partner }} owes {{ partner_labels.company }}<br><b>AED {{ "{:,.2f}".format(partnership.to_company|abs) }}</b>
