@@ -195,7 +195,7 @@
                 {% for cat, tot in category_totals.items() %}
                 <div class="report-kpi-item" style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(0,0,0,0.04)">
                     <div style="width:40px;height:40px;border-radius:10px;background:#eaf2fb;color:var(--primary,#1c568b);display:grid;place-items:center;font-size:1.2rem">
-                        {% if cat == 'Fuel' %}<i class="fa-solid fa-fuel"></i>
+                        {% if cat == 'Fuel' %}<i class="fa-solid fa-fuel-pump"></i>
                         {% elif cat == 'Maintenance' %}<i class="fa-solid fa-tools"></i>
                         {% elif cat == 'Parts' %}<i class="fa-solid fa-box"></i>
                         {% elif cat == 'Fines' %}<i class="fa-solid fa-ticket"></i>
@@ -235,7 +235,7 @@
                         <td class="td-center" style="font-size:0.82rem;color:#64748b">{{ r.date }}</td>
                         <td style="font-size:0.82rem;color:#334155;font-weight:500">
                             <span style="display:inline-flex;align-items:center;gap:6px">
-                                {% if r.category == 'Fuel' %}<i class="fa-solid fa-fuel" style="font-size:0.8rem;color:#ea580c"></i>
+                                {% if r.category == 'Fuel' %}<i class="fa-solid fa-fuel-pump" style="font-size:0.8rem;color:#ea580c"></i>
                                 {% elif r.category == 'Maintenance' %}<i class="fa-solid fa-tools" style="font-size:0.8rem;color:#1d4ed8"></i>
                                 {% elif r.category == 'Parts' %}<i class="fa-solid fa-box" style="font-size:0.8rem;color:#059669"></i>
                                 {% elif r.category == 'Fines' %}<i class="fa-solid fa-ticket" style="font-size:0.8rem;color:#dc2626"></i>
@@ -286,7 +286,7 @@
     <div class="vp-kpi-row">
         <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-briefcase" style="color:#1c568b"></i></div><div class="vp-kpi-label">Jobs</div><div class="vp-kpi-value">{{ v.job_count }}</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-wallet" style="color:#dc2626"></i></div><div class="vp-kpi-label">Total Cost</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(v.total_cost) }}</div></div>
-        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-fuel" style="color:#ea580c"></i></div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-fuel-pump" style="color:#ea580c"></i></div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-box" style="color:#059669"></i></div><div class="vp-kpi-label">Parts</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.0f"|format(parts_total_net) }}</div></div>
         {% if ghadeer_card %}
         <a class="vp-kpi" href="{{ url_for('fleet.ghadeer_card_detail', card_id=ghadeer_card.id) }}" style="text-decoration:none;cursor:pointer">
@@ -1076,7 +1076,7 @@
     {% set grand_total = (v.total_cost or 0) + fines_total %}
 
     <div class="vp-kpi-row">
-        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-fuel" style="color:#ea580c"></i></div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fuel_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
+        <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-fuel-pump" style="color:#ea580c"></i></div><div class="vp-kpi-label">Fuel</div><div class="vp-kpi-value" style="color:#e65100">AED {{ "%.0f"|format(fuel_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fuel_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-tools" style="color:#1d4ed8"></i></div><div class="vp-kpi-label">Maintenance</div><div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.0f"|format(v.total_cost or 0) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format(((v.total_cost or 0) / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-box" style="color:#059669"></i></div><div class="vp-kpi-label">Parts</div><div class="vp-kpi-value" style="color:#16a34a">AED {{ "%.0f"|format(parts_total_amount) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((parts_total_amount / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
         <div class="vp-kpi"><div class="vp-kpi-icon"><i class="fa-solid fa-triangle-exclamation" style="color:#dc2626"></i></div><div class="vp-kpi-label">Fines</div><div class="vp-kpi-value" style="color:#dc2626">AED {{ "%.0f"|format(fines_total) }}</div><div style="font-size:.68rem;color:#868e96;margin-top:3px">{{ "%.1f"|format((fines_total / grand_total * 100) if grand_total > 0 else 0) }}%</div></div>
