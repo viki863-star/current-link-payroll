@@ -438,87 +438,6 @@
     {# â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• MAINTENANCE JOBS â•â•â• #}
     {% elif active_tab in ['jobs', 'parts'] %}
 
-    <div class="vp-card">
-        {% set all_entries = approved_jobs + maintenance_papers_list %}
-        <div class="vp-card-head">
-            <h3>Maintenance Jobs</h3>
-            <span style="font-size:0.78rem;color:#868e96;font-weight:600">{{ all_entries|length }} entries</span>
-        </div>
-        <div class="vp-card-body">
-            {% if all_entries %}
-            {% set hl = highlight|string %}
-            {% for j in all_entries|sort(attribute='created_at', reverse=True) %}
-            {% set is_hl = (j.id|string == hl) %}
-            {% if j.edit_vehicle_id %}
-            {% set paper_full = url_for('generated_file', filename=j.attachment_name) if j.attachment_name else '' %}
-            {% set paper_thumb = paper_full if (paper_full and j.attachment_name.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif'))) else '' %}
-            {% else %}
-            {% set paper_full = '/fleet/attachment/' ~ j.id if j.has_attachment else '' %}
-            {% set paper_thumb = paper_full ~ '/thumb' if paper_full else '' %}
-            {% endif %}
-            <div class="vp-job-item{% if is_hl %} highlight-row{% endif %}" id="entry-row-{{ loop.index }}" onclick="togglePaper('paper-detail-{{ loop.index }}')">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-                    <div style="display:flex;align-items:center;gap:10px">
-                        {% if paper_thumb %}<a href="{{ paper_full }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open submitted paper" style="flex:none;line-height:0"><img src="{{ paper_thumb }}" alt="Paper" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid #dee2e6;background:#fff"></a>{% endif %}
-                        <span class="mono" style="font-size:0.82rem;font-weight:600;color:#495057">{{ (j.created_at or '')|string|truncate(10, True, '') }}</span>
-                        <span style="color:#dee2e6">|</span>
-                        <span style="font-weight:600;color:#212529">{{ j.staff_name or '-' }}</span>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                        <span class="badge badge-type">{{ j.category }}</span>
-                        {% if j.edit_vehicle_id %}
-                        {% if j.attachment_name %}<a href="{{ url_for('generated_file', filename=j.attachment_name) }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline" onclick="event.stopPropagation()" style="font-weight:700;color:#1971c2;border-color:#1971c2">See Paper</a>{% endif %}
-                        {% elif j.has_attachment %}
-                        <a href="/fleet/attachment/{{ j.id }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline" onclick="event.stopPropagation()" style="font-weight:700;color:#1971c2;border-color:#1971c2">See Paper</a>
-                        {% endif %}
-                        <span class="mono" style="font-weight:700;color:#e65100;font-size:0.95rem">AED {{ "%.0f"|format(j.amount|float) }}</span>
-                    </div>
-                </div>
-                {% if j.description %}<div style="margin-top:6px;font-size:0.82rem;color:#868e96">{{ j.description }}</div>{% endif %}
-            </div>
-            <div id="paper-detail-{{ loop.index }}" style="{% if is_hl %}display:block{% else %}display:none{% endif %}">
-                <div style="margin:-2px 0 12px 12px;padding:16px 18px;background:#f8f9fb;border:1px solid #e9ecef;border-radius:10px">
-                    {% if paper_thumb %}<div style="margin-bottom:12px;text-align:center"><a href="{{ paper_full }}" target="_blank" rel="noopener" title="Open full paper"><img src="{{ paper_thumb }}" alt="Submitted paper" loading="lazy" style="max-width:100%;max-height:400px;border-radius:10px;border:1px solid #dee2e6;background:#fff"></a></div>{% endif %}
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:0.82rem">
-                        <div><strong>Date:</strong> {{ (j.created_at or '')|string|truncate(10, True, '') }}</div>
-                        <div><strong>Staff:</strong> {{ j.staff_name or '-' }}</div>
-                        <div><strong>Amount:</strong> AED {{ "%.0f"|format(j.amount|float) }}</div>
-                        <div><strong>Category:</strong> {{ j.category }}</div>
-                        {% if j.tax_mode %}<div><strong>Tax:</strong> {{ j.tax_mode }}{% if j.tax_mode == 'Tax Invoice' %} (VAT {{ "%.2f"|format(j.vat_amount|float) }}){% endif %}</div>{% endif %}
-                        {% if j.tax_mode == 'Tax Invoice' %}<div><strong>Net:</strong> AED {{ "%.2f"|format(j.net_amount|float) }}</div>{% endif %}
-                        {% if j.supplier_name %}<div><strong>Supplier:</strong> {{ j.supplier_name }}{% if j.supplier_trn %} ({{ j.supplier_trn }}){% endif %}</div>{% endif %}
-                        {% if j.description %}<div style="grid-column:1/-1"><strong>Description:</strong> {{ j.description }}</div>{% endif %}
-                        {% if j.admin_notes %}<div style="grid-column:1/-1"><strong>Notes:</strong> {{ j.admin_notes }}</div>{% endif %}
-                        <div><strong>Status:</strong> <span class="status-badge {{ j.status|lower }}">{{ j.status }}</span></div>
-                        {% if j.edit_vehicle_id %}
-                        {% if j.attachment_name %}<div style="grid-column:1/-1"><a href="{{ url_for('generated_file', filename=j.attachment_name) }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">See Paper</a></div>{% endif %}
-                        <div style="grid-column:1/-1;margin-top:4px;display:flex;gap:8px">
-                            <a href="/fleet-maintenance?edit_paper={{ j.id }}" class="btn btn-xs btn-outline">Edit</a>
-                            <form method="post" action="/fleet-maintenance/{{ j.id }}/delete" onsubmit="return confirm('Delete paper {{ j.id }}?');" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-xs btn-outline" style="color:#dc3545;border-color:#dc3545">Delete</button></form>
-                        </div>
-                        {% else %}
-                        <div style="grid-column:1/-1;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
-                            {% if j.has_attachment %}<a href="/fleet/attachment/{{ j.id }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">See Paper</a>{% endif %}
-                            <a href="{{ url_for('fleet.fleet_job_edit', job_id=j.id) }}" class="btn btn-xs btn-outline">Edit Job</a>
-                            <form method="post" action="{{ url_for('fleet.fleet_job_delete', job_id=j.id) }}" style="display:inline" onsubmit="return confirm('Delete this maintenance job?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('fleet.vehicle_profile', plate_no=v.plate_no) }}?tab=jobs"><button type="submit" class="btn btn-xs btn-outline" style="color:#dc3545;border-color:#dc3545">Delete</button></form>
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-            {% set total = all_entries|sum(attribute='amount') %}
-            <div class="vp-summary">
-                <span style="font-weight:600;color:#495057">Total Maintenance</span>
-                <span class="mono" style="font-size:1.05rem;font-weight:800;color:#e65100">AED {{ "%.0f"|format(total|float) }}</span>
-            </div>
-            {% else %}
-            <p style="color:#adb5bd;text-align:center;padding:24px">No maintenance jobs yet.</p>
-            {% endif %}
-        </div>
-    </div>
-
-
     {# PARTS / SUPPLIER BILLS — merged into Jobs tab #}
     <div style="margin:16px 0 10px;font-size:.95rem;font-weight:700;color:#0f172a;display:flex;align-items:center;gap:8px">
         <i class="fa-solid fa-box" style="color:#059669"></i> Parts / Supplier Bills
@@ -650,6 +569,87 @@ function updateMaintenanceEntryTotals(){
 }
 document.addEventListener('DOMContentLoaded', updateMaintenanceEntryTotals);
 </script>
+    <div class="vp-card">
+        {% set all_entries = approved_jobs + maintenance_papers_list %}
+        <div class="vp-card-head">
+            <h3>Maintenance Jobs</h3>
+            <span style="font-size:0.78rem;color:#868e96;font-weight:600">{{ all_entries|length }} entries</span>
+        </div>
+        <div class="vp-card-body">
+            {% if all_entries %}
+            {% set hl = highlight|string %}
+            {% for j in all_entries|sort(attribute='created_at', reverse=True) %}
+            {% set is_hl = (j.id|string == hl) %}
+            {% if j.edit_vehicle_id %}
+            {% set paper_full = url_for('generated_file', filename=j.attachment_name) if j.attachment_name else '' %}
+            {% set paper_thumb = paper_full if (paper_full and j.attachment_name.lower().endswith(('.jpg','.jpeg','.png','.webp','.gif'))) else '' %}
+            {% else %}
+            {% set paper_full = '/fleet/attachment/' ~ j.id if j.has_attachment else '' %}
+            {% set paper_thumb = paper_full ~ '/thumb' if paper_full else '' %}
+            {% endif %}
+            <div class="vp-job-item{% if is_hl %} highlight-row{% endif %}" id="entry-row-{{ loop.index }}" onclick="togglePaper('paper-detail-{{ loop.index }}')">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        {% if paper_thumb %}<a href="{{ paper_full }}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open submitted paper" style="flex:none;line-height:0"><img src="{{ paper_thumb }}" alt="Paper" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid #dee2e6;background:#fff"></a>{% endif %}
+                        <span class="mono" style="font-size:0.82rem;font-weight:600;color:#495057">{{ (j.created_at or '')|string|truncate(10, True, '') }}</span>
+                        <span style="color:#dee2e6">|</span>
+                        <span style="font-weight:600;color:#212529">{{ j.staff_name or '-' }}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                        <span class="badge badge-type">{{ j.category }}</span>
+                        {% if j.edit_vehicle_id %}
+                        {% if j.attachment_name %}<a href="{{ url_for('generated_file', filename=j.attachment_name) }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline" onclick="event.stopPropagation()" style="font-weight:700;color:#1971c2;border-color:#1971c2">See Paper</a>{% endif %}
+                        {% elif j.has_attachment %}
+                        <a href="/fleet/attachment/{{ j.id }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline" onclick="event.stopPropagation()" style="font-weight:700;color:#1971c2;border-color:#1971c2">See Paper</a>
+                        {% endif %}
+                        <span class="mono" style="font-weight:700;color:#e65100;font-size:0.95rem">AED {{ "%.0f"|format(j.amount|float) }}</span>
+                    </div>
+                </div>
+                {% if j.description %}<div style="margin-top:6px;font-size:0.82rem;color:#868e96">{{ j.description }}</div>{% endif %}
+            </div>
+            <div id="paper-detail-{{ loop.index }}" style="{% if is_hl %}display:block{% else %}display:none{% endif %}">
+                <div style="margin:-2px 0 12px 12px;padding:16px 18px;background:#f8f9fb;border:1px solid #e9ecef;border-radius:10px">
+                    {% if paper_thumb %}<div style="margin-bottom:12px;text-align:center"><a href="{{ paper_full }}" target="_blank" rel="noopener" title="Open full paper"><img src="{{ paper_thumb }}" alt="Submitted paper" loading="lazy" style="max-width:100%;max-height:400px;border-radius:10px;border:1px solid #dee2e6;background:#fff"></a></div>{% endif %}
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:0.82rem">
+                        <div><strong>Date:</strong> {{ (j.created_at or '')|string|truncate(10, True, '') }}</div>
+                        <div><strong>Staff:</strong> {{ j.staff_name or '-' }}</div>
+                        <div><strong>Amount:</strong> AED {{ "%.0f"|format(j.amount|float) }}</div>
+                        <div><strong>Category:</strong> {{ j.category }}</div>
+                        {% if j.tax_mode %}<div><strong>Tax:</strong> {{ j.tax_mode }}{% if j.tax_mode == 'Tax Invoice' %} (VAT {{ "%.2f"|format(j.vat_amount|float) }}){% endif %}</div>{% endif %}
+                        {% if j.tax_mode == 'Tax Invoice' %}<div><strong>Net:</strong> AED {{ "%.2f"|format(j.net_amount|float) }}</div>{% endif %}
+                        {% if j.supplier_name %}<div><strong>Supplier:</strong> {{ j.supplier_name }}{% if j.supplier_trn %} ({{ j.supplier_trn }}){% endif %}</div>{% endif %}
+                        {% if j.description %}<div style="grid-column:1/-1"><strong>Description:</strong> {{ j.description }}</div>{% endif %}
+                        {% if j.admin_notes %}<div style="grid-column:1/-1"><strong>Notes:</strong> {{ j.admin_notes }}</div>{% endif %}
+                        <div><strong>Status:</strong> <span class="status-badge {{ j.status|lower }}">{{ j.status }}</span></div>
+                        {% if j.edit_vehicle_id %}
+                        {% if j.attachment_name %}<div style="grid-column:1/-1"><a href="{{ url_for('generated_file', filename=j.attachment_name) }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">See Paper</a></div>{% endif %}
+                        <div style="grid-column:1/-1;margin-top:4px;display:flex;gap:8px">
+                            <a href="/fleet-maintenance?edit_paper={{ j.id }}" class="btn btn-xs btn-outline">Edit</a>
+                            <form method="post" action="/fleet-maintenance/{{ j.id }}/delete" onsubmit="return confirm('Delete paper {{ j.id }}?');" style="display:inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn btn-xs btn-outline" style="color:#dc3545;border-color:#dc3545">Delete</button></form>
+                        </div>
+                        {% else %}
+                        <div style="grid-column:1/-1;margin-top:4px;display:flex;gap:8px;flex-wrap:wrap">
+                            {% if j.has_attachment %}<a href="/fleet/attachment/{{ j.id }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline">See Paper</a>{% endif %}
+                            <a href="{{ url_for('fleet.fleet_job_edit', job_id=j.id) }}" class="btn btn-xs btn-outline">Edit Job</a>
+                            <form method="post" action="{{ url_for('fleet.fleet_job_delete', job_id=j.id) }}" style="display:inline" onsubmit="return confirm('Delete this maintenance job?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ url_for('fleet.vehicle_profile', plate_no=v.plate_no) }}?tab=jobs"><button type="submit" class="btn btn-xs btn-outline" style="color:#dc3545;border-color:#dc3545">Delete</button></form>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% set total = all_entries|sum(attribute='amount') %}
+            <div class="vp-summary">
+                <span style="font-weight:600;color:#495057">Total Maintenance</span>
+                <span class="mono" style="font-size:1.05rem;font-weight:800;color:#e65100">AED {{ "%.0f"|format(total|float) }}</span>
+            </div>
+            {% else %}
+            <p style="color:#adb5bd;text-align:center;padding:24px">No maintenance jobs yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+
 
     <div class="vp-card">
         <div class="vp-card-head"><h3>Parts History</h3><span style="font-size:.78rem;color:#868e96;font-weight:600">{{ supplier_bills|length }} bills</span></div>
