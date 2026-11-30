@@ -137,9 +137,9 @@
                 <p style="font-size:.7rem;color:#868e96;margin-top:4px">Complete expense ledger for {{ v.plate_no }} — every kharcha with detail</p>
             </div>
             <div class="report-actions" style="display:flex;gap:8px;flex-wrap:wrap">
-                <a href="{{ url_for('fleet.vehicle_quotation_report_pdf', plate_no=v.plate_no) }}{% if report_from_date %}&from_date={{ report_from_date }}{% endif %}{% if report_to_date %}&to_date={{ report_to_date }}{% endif %}{% if report_category %}&category={{ report_category }}{% endif %}" class="btn btn-primary btn-sm">📄 PDF</a>
-                <a href="{{ url_for('fleet.vehicle_quotation_report_xlsx', plate_no=v.plate_no) }}{% if report_from_date %}&from_date={{ report_from_date }}{% endif %}{% if report_to_date %}&to_date={{ report_to_date }}{% endif %}{% if report_category %}&category={{ report_category }}{% endif %}" class="btn btn-outline btn-sm">📊 Excel</a>
-                <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ Print</button>
+                <a href="{{ url_for('fleet.vehicle_quotation_report_pdf', plate_no=v.plate_no) }}{% if report_from_date %}&from_date={{ report_from_date }}{% endif %}{% if report_to_date %}&to_date={{ report_to_date }}{% endif %}{% if report_category %}&category={{ report_category }}{% endif %}" class="btn btn-primary btn-sm">PDF</a>
+                <a href="{{ url_for('fleet.vehicle_quotation_report_xlsx', plate_no=v.plate_no) }}{% if report_from_date %}&from_date={{ report_from_date }}{% endif %}{% if report_to_date %}&to_date={{ report_to_date }}{% endif %}{% if report_category %}&category={{ report_category }}{% endif %}" class="btn btn-outline btn-sm">Excel</a>
+                <button class="btn btn-outline btn-sm" onclick="window.print()">Print</button>
             </div>
         </div>
         <div class="vp-card-body" style="padding:0">
@@ -169,13 +169,13 @@
             <div style="padding:14px 20px;background:#fff;border-bottom:1px solid #e9ecef">
                 <div class="vp-kpi-row" style="margin:0">
                     <div class="vp-kpi" style="text-align:left">
-                        <div class="vp-kpi-icon">💰</div>
+                        <div class="vp-kpi-icon">$</div>
                         <div class="vp-kpi-label">Grand Total</div>
                         <div class="vp-kpi-value" style="color:#e65100">AED {{ "%.2f"|format(report_total) }}</div>
                     </div>
                     {% for cat, tot in category_totals.items() %}
                     <div class="vp-kpi" style="text-align:left">
-                        <div class="vp-kpi-icon">📋</div>
+                        <div class="vp-kpi-icon">#</div>
                         <div class="vp-kpi-label">{{ cat }}</div>
                         <div class="vp-kpi-value" style="color:#1565C0">AED {{ "%.2f"|format(tot) }}</div>
                     </div>
