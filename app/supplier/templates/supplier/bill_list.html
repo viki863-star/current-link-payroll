@@ -145,7 +145,7 @@
           <td><span class="bill-no">{{ b.bill_no }}</span></td>
           <td><span class="bill-date">{{ b.bill_date }}</span></td>
           <td>{{ b.supplier_name }}</td>
-          <td><a href="{{ url_for('fleet.vehicle_profile', plate_no=b.vehicle_plate) }}?tab=parts" class="bill-vehicle">{{ b.vehicle_plate }}</a></td>
+          <td><a href="{{ url_for('fleet.vehicle_profile', plate_no=b.vehicle_plate) }}?tab=jobs" class="bill-vehicle">{{ b.vehicle_plate }}</a></td>
           <td><span class="bill-desc">{{ b.description or '—' }}</span></td>
           <td class="r"><span class="amount">{{ "%.2f"|format(b.net_amount + b.discount) }}</span></td>
           <td class="r">{% if b.vat_percentage > 0 %}<span class="tax-badge">{{ "%.0f"|format(b.vat_percentage) }}%</span>{% else %}—{% endif %}</td>
