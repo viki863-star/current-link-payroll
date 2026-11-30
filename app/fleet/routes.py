@@ -1620,7 +1620,7 @@ def vehicle_add():
     ensure_fleet_tables()
     db = open_db()
     drivers = _all_employees_drivers()
-    vehicles_list = db.execute("SELECT plate_no, vehicle_type, model, vehicle_category FROM vehicles WHERE status = 'Active' ORDER BY plate_no").fetchall()
+    vehicles_list = db.execute("SELECT plate_no, vehicle_type, model, vehicle_category, company_id FROM vehicles WHERE status = 'Active' ORDER BY plate_no").fetchall()
     already_linked = [r["plate_no"] for r in db.execute("SELECT linked_plate_no AS plate_no FROM vehicles WHERE linked_plate_no IS NOT NULL AND linked_plate_no != ''").fetchall()]
     try:
         companies = db.execute("SELECT id, company_name FROM company_profile ORDER BY id ASC").fetchall()
