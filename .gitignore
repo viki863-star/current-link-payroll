@@ -1,20 +1,50 @@
-﻿__pycache__/
+﻿# --- Python ---
+__pycache__/
 *.pyc
 .venv/
+.pytest_cache/
+
+# --- Secrets & local env ---
 .env
 .env.*
 !.env.example
+
+# --- Databases & generated data (never commit) ---
+*.db
 payroll.db
 generated/
-.claude/
-.vs/
-.phase1a_runtime/
-.tmp.driveupload/
-*.vsix
 
+# --- Tool / editor caches ---
+.claude/
+.roo/
+.kilo/
+.mimocode/
+.vs/
+.vscode/
+.phase1a_runtime/
+
+# --- Scratch & upload dirs (root only) ---
+.tmp.driveupload/
 .tmp.drivedownload/
 pic/
-test_*.py
-check_*.py
-*.db
-*.pyc
+/tmp/
+/tmp_pdf/
+/login_extract/
+/login_with_pictures/
+
+# --- Logs ---
+*.log
+
+# --- Local archive folder (never commit) ---
+/archive/
+
+# --- Archives / binary dumps (kept in archive/, local only) ---
+*.zip
+*.tar.gz
+*.rar
+*.vsix
+
+# --- One-off dev artifacts (moved to archive/dev-scripts/) ---
+/test_*.py
+/check_*.py
+/fix_*.py

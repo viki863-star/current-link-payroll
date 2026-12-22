@@ -20,6 +20,43 @@ Current Link is a driver-focused payroll and operations system for:
 - driver self-service portal
 - PDF output for salary slips, KATA, and timesheets
 
+## Project Structure
+
+```text
+current-link-payroll/
+├── app/                  # Flask application (blueprints: core, documents,
+│                         #   hr, fleet, supplier, customer, ai)
+├── tests/                # pytest test suite (run: python -m pytest)
+├── scripts/
+│   ├── deploy/           # deploy helper variants (PowerShell / shell)
+│   ├── migrations/       # one-off SQL migrations
+│   ├── systemd/          # systemd service + timer units
+│   └── tools/            # doc generators (user guide, pitch deck, thumbnails)
+├── docs/                 # User guide PDF, pitch deck, deployment guide
+├── plans/                # phase plans and completion reports
+├── archive/              # LOCAL ONLY - never committed (see .gitignore)
+│   ├── dev-scripts/      # one-off check_*/fix_*/test_* scripts from past fixes
+│   ├── archives/         # old zip / tar.gz / rar project snapshots
+│   ├── debug-workspace/  # tmp/, tmp_pdf/, login_* scratch output
+│   ├── logs/             # old serve_*.log files
+│   └── reports/          # old debug HTML output
+├── media/                # uploaded / static media assets
+├── backups/              # local DB + generated-file backups
+├── generated/            # generated PDFs and exports (gitignored)
+├── pdf_designs/          # PDF design source assets
+├── app.py                # dev server entry point (port 5000)
+├── serve.py              # production entry point (Waitress, port 7860)
+├── start_current_link.bat# one-click local launcher
+├── deploy_helper.py      # preferred deploy script (backs up, resets, restarts)
+├── ssh_run.py            # run a shell command on the server over SSH
+├── backup.sh             # nightly DB backup (cron)
+└── requirements.txt      # pinned Python dependencies
+```
+
+Only `app/`, `tests/`, `scripts/`, `docs/`, `plans/` and the root entry-point /
+config files belong in git. Everything under `archive/` is local scratch and is
+ignored on purpose.
+
 ## Security Setup
 
 This project no longer keeps production secrets inside source code.
