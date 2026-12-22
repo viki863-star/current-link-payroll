@@ -245,6 +245,114 @@
 .of-stmt .of-stmt-wrap { overflow-x:hidden; }
 .of-stmt-wrap { position:relative; }
 
+/* ═══════════════════════════════════════════════════════════
+   SHARE CARD — screenshot / WhatsApp summary for the owner
+   ═══════════════════════════════════════════════════════════ */
+.of-share { background:#fff; border:1px solid var(--of-line); border-radius:16px; overflow:hidden;
+  margin-bottom:16px; box-shadow:0 1px 2px rgba(15,39,73,.05), 0 14px 34px -24px rgba(15,39,73,.35); }
+.of-share-bar { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  padding:14px 20px; color:#fff; position:relative; overflow:hidden;
+  background:linear-gradient(120deg,#081a33 0%,#0f2f5c 55%,#17518f 100%); }
+.of-share-bar::after { content:""; position:absolute; right:-40px; top:-70px; width:240px; height:240px;
+  background:radial-gradient(circle,rgba(255,255,255,.14) 0%,rgba(255,255,255,0) 70%); pointer-events:none; }
+.of-share-bar > * { position:relative; z-index:1; }
+.of-share-bar h2 { margin:0; font-size:.95rem; font-weight:800; letter-spacing:-.2px;
+  display:flex; align-items:center; gap:9px; }
+.of-share-bar h2::before { content:""; width:8px; height:8px; border-radius:50%; background:#34d399;
+  box-shadow:0 0 9px #34d399; flex:none; }
+.of-share-meta { font-size:.67rem; color:#a9c6ef; margin-top:3px; letter-spacing:.2px; }
+.of-share-tools { display:flex; gap:7px; flex-wrap:wrap; }
+.of-share-tools button { font-size:.68rem; font-weight:700; padding:7px 13px; border-radius:999px;
+  cursor:pointer; border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.1);
+  color:#fff; transition:all .15s; display:inline-flex; align-items:center; gap:5px; }
+.of-share-tools button:hover { background:rgba(255,255,255,.2); transform:translateY(-1px); }
+.of-share-tools button.is-done { background:#16a34a; border-color:#16a34a; }
+
+.of-share-body { display:grid; grid-template-columns:1fr; gap:0; }
+
+/* Left — the headline number the owner reads first.
+   Stacked by default so the 5-column table always has room: at a 1000px
+   viewport the card is only ~670px wide, and a 250px hero leaves the table
+   (needs ~440px) overflowing the card. Two columns only when the viewport
+   can actually afford both. */
+.of-share-hero { padding:20px; background:linear-gradient(180deg,#f7fbff 0%,#eef5fd 100%);
+  border-bottom:1px solid var(--of-line); display:flex; flex-direction:column; gap:14px; }
+@media (min-width:1200px){
+  .of-share-body { grid-template-columns:250px minmax(0,1fr); }
+  .of-share-hero { border-right:1px solid var(--of-line); border-bottom:none; }
+}
+.of-share-hero .sh-label { font-size:.6rem; font-weight:800; text-transform:uppercase; letter-spacing:1.1px;
+  color:var(--of-muted); display:flex; align-items:center; gap:6px; }
+.of-share-hero .sh-label::before { content:""; width:7px; height:7px; border-radius:2px; background:var(--of-teal); }
+.of-share-hero .sh-amount { font-size:1.72rem; font-weight:800; letter-spacing:-1px; line-height:1.05;
+  font-variant-numeric:tabular-nums; color:var(--of-green); overflow-wrap:anywhere; }
+.of-share-hero.is-neg .sh-amount { color:var(--of-red); }
+.of-share-hero .sh-asof { font-size:.66rem; color:var(--of-muted); line-height:1.45; margin-top:-8px; }
+.of-share-hero .sh-split { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.of-share-hero .sh-cell { background:#fff; border:1px solid var(--of-line); border-radius:10px; padding:9px 10px; }
+.of-share-hero .sh-cell span { display:block; font-size:.56rem; font-weight:800; text-transform:uppercase;
+  letter-spacing:.6px; color:var(--of-muted); }
+.of-share-hero .sh-cell strong { display:block; font-size:.83rem; font-weight:800; margin-top:3px;
+  font-variant-numeric:tabular-nums; letter-spacing:-.2px; }
+.of-share-hero .sh-cell.c-in strong { color:var(--of-green); }
+.of-share-hero .sh-cell.c-out strong { color:var(--of-amber); }
+.of-share-hero .sh-cell.c-net { grid-column:1 / -1; }
+.of-share-hero .sh-cell.c-net strong { color:var(--of-ink); }
+.of-share-hero .sh-note { font-size:.6rem; color:#7c8db0; line-height:1.5; border-top:1px dashed var(--of-line);
+  padding-top:10px; margin-top:auto; }
+
+/* Right — last transactions with running balance */
+.of-share-list { padding:16px 18px; min-width:0; overflow-x:auto; }
+.of-share-list h3 { margin:0 0 10px; font-size:.7rem; font-weight:800; text-transform:uppercase;
+  letter-spacing:.8px; color:var(--of-muted); display:flex; align-items:center; gap:7px; }
+.of-share-list h3::before { content:""; width:5px; height:14px; border-radius:3px; background:var(--of-blue); }
+.of-share-tbl { width:100%; border-collapse:collapse; }
+.of-share-tbl th { font-size:.58rem; font-weight:800; text-transform:uppercase; letter-spacing:.5px;
+  color:var(--of-muted); text-align:left; padding:0 8px 7px; border-bottom:1.5px solid var(--of-line); }
+.of-share-tbl th.num, .of-share-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; }
+.of-share-tbl td { font-size:.72rem; padding:7px 8px; border-bottom:1px solid #eef3fa; color:#33476a; }
+.of-share-tbl tr:last-child td { border-bottom:none; }
+.of-share-tbl td.d-date { font-family:'SF Mono',Consolas,monospace; font-size:.67rem; color:#5a6f8d; white-space:nowrap; }
+.of-share-tbl td.d-det { font-weight:600; color:var(--of-ink); }
+.of-share-tbl td.d-det small { display:block; font-weight:500; font-size:.62rem; color:var(--of-muted); margin-top:1px; }
+.of-share-tbl td.in { color:var(--of-green); font-weight:700; }
+.of-share-tbl td.out { color:var(--of-amber); font-weight:700; }
+.of-share-tbl td.bal { font-weight:800; color:var(--of-ink); background:#f7fbff; white-space:nowrap; }
+.of-share-tbl td.bal.neg { color:var(--of-red); }
+.of-share-tbl tr.is-last td { background:#eef7f1; }
+.of-share-tbl tr.is-last td.bal { background:#e2f4ea; color:#15803d; font-size:.78rem; }
+.of-share-tbl tr.is-last td.bal.neg { background:#fdecec; color:var(--of-red); }
+.of-share-empty { font-size:.74rem; color:var(--of-muted); padding:22px 0; text-align:center; }
+.of-share-foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  font-size:.62rem; color:var(--of-muted); padding:10px 18px; background:#f7fafd;
+  border-top:1px solid var(--of-line); }
+.of-share-foot strong { color:var(--of-ink); }
+
+@media (max-width:640px){
+  .of-share-bar { padding:13px 15px; }
+  .of-share-hero, .of-share-list { padding:15px; }
+  .of-share-hero .sh-amount { font-size:1.5rem; }
+}
+
+/* Print / Save-as-PDF — the share card alone, on one clean page */
+@page { margin: 12mm; }
+@media print {
+  body * { visibility:hidden !important; }
+  .of-share, .of-share * { visibility:visible !important; }
+  /* Also drop the space the hidden chrome would otherwise reserve, so the
+     card prints on page 1 instead of after a screenful of blank paper.
+     Selector order mirrors base.html: .app-layout > sidebar + mobile nav +
+     .main-content( header, .page-content, footer ). */
+  .app-layout > *:not(.main-content),
+  .md-header,
+  .site-footer,
+  .of > *:not(.of-share) { display:none !important; }
+  .of-share { position:static; width:100%; margin:0; border:none;
+    border-radius:0; box-shadow:none; }
+  .of-share-tools { display:none !important; }
+  .of-share-bar { background:#0f2f5c !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+
 /* Responsive */
 @media (max-width:980px){
   .of-duo { grid-template-columns:1fr; }
@@ -298,6 +406,104 @@
       <div class="k-sub">{% if statement %}Filtered statement closing{% else %}All-time fund balance{% endif %}</div>
     </div>
   </section>
+
+  {# ═══ SHARE CARD — owner ko screenshot / WhatsApp karne ke liye ═══ #}
+  {% if statement %}
+  {% set share_rows = statement[:10] | reverse | list %}
+  {% set share_bal = view_closing %}
+  {% if filters.date_from or filters.date_to %}
+    {% set share_period = (filters.date_from or '…') ~ '  →  ' ~ (filters.date_to or '…') %}
+  {% elif filters.month %}
+    {% set share_period = 'Month: ' ~ filters.month %}
+  {% else %}
+    {% set share_period = 'All time' %}
+  {% endif %}
+  <section class="of-share" id="ofShare"
+           data-period="{{ share_period }}"
+           data-bal="{{ '%.2f'|format(share_bal) }}"
+           data-in="{{ '%.2f'|format(view_incoming) }}"
+           data-out="{{ '%.2f'|format(view_outgoing) }}"
+           data-asof="{{ today }}">
+    <div class="of-share-bar">
+      <div>
+        <h2>Owner Fund — Transaction Summary</h2>
+        <div class="of-share-meta">
+          {{ share_period }} &nbsp;·&nbsp; Last {{ share_rows|length }} transaction{{ 's' if share_rows|length != 1 }} &nbsp;·&nbsp; As on {{ today }}
+        </div>
+      </div>
+      <div class="of-share-tools">
+        <button type="button" id="ofCopyBtn" title="Copy summary text and paste it in WhatsApp">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><rect x="7" y="7" width="9" height="9" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg>
+          <span>Copy Summary</span>
+        </button>
+        <button type="button" onclick="window.print()" title="Print or save this summary as PDF">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="13" height="13"><path d="M6 8V3h8v5"/><rect x="4" y="8" width="12" height="6" rx="1.5"/><path d="M6 12h8v5H6z"/></svg>
+          <span>Print / PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="of-share-body">
+      <div class="of-share-hero{% if share_bal < 0 %} is-neg{% endif %}">
+        <div class="sh-label">Baki Raqam</div>
+        <div class="sh-amount">AED {{ "%.2f"|format(share_bal) }}</div>
+        <div class="sh-asof">
+          {% if share_bal >= 0 %}
+            Abhi bhi owner fund mein itna balance baqi hai — as on {{ today }}.
+          {% else %}
+            Owner ne fund se itna zyada istemal kar liya hai (advance) — as on {{ today }}.
+          {% endif %}
+        </div>
+        <div class="sh-split">
+          <div class="sh-cell c-in"><span>Received (In)</span><strong>{{ "%.2f"|format(view_incoming) }}</strong></div>
+          <div class="sh-cell c-out"><span>Paid (Out)</span><strong>{{ "%.2f"|format(view_outgoing) }}</strong></div>
+          <div class="sh-cell c-net"><span>Net for this period</span><strong>{{ "%.2f"|format(view_net) }}</strong></div>
+        </div>
+        <div class="sh-note">
+          Balance = Received − Paid for the selected period. Last row below shows the running balance after every transaction.
+        </div>
+      </div>
+
+      <div class="of-share-list">
+        <h3>Last {{ share_rows|length }} Transactions (with running balance)</h3>
+        {% if share_rows %}
+        <table class="of-share-tbl">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Transaction</th>
+              <th class="num">In</th>
+              <th class="num">Out</th>
+              <th class="num">Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in share_rows %}
+            <tr{% if loop.last %} class="is-last"{% endif %}>
+              <td class="d-date">{{ item.entry_date }}</td>
+              <td class="d-det">
+                {{ item.reference }}
+                {% if item.details and item.details != '-' %}<small>{{ item.details }}</small>{% endif %}
+              </td>
+              <td class="num in">{% if item.incoming %}{{ "%.2f"|format(item.incoming) }}{% else %}—{% endif %}</td>
+              <td class="num out">{% if item.outgoing %}{{ "%.2f"|format(item.outgoing) }}{% else %}—{% endif %}</td>
+              <td class="num bal{% if item.balance < 0 %} neg{% endif %}">{{ "%.2f"|format(item.balance) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <div class="of-share-empty">No transactions found for this period.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="of-share-foot">
+      <span>Generated from <strong>Current Link · Owner Fund</strong> on {{ today }}</span>
+      <span>Period: <strong>{{ share_period }}</strong> &nbsp;·&nbsp; Entries shown: <strong>{{ share_rows|length }}</strong></span>
+    </div>
+  </section>
+  {% endif %}
 
   {# ═══ FILTER + EXPORT ═══ #}
   <section class="of-sec">
@@ -677,6 +883,88 @@
   document.getElementById('ofDelOk').addEventListener('click', function(){
     if (pendingForm) pendingForm.submit();
     else closeModal();
+  });
+})();
+</script>
+<script>
+/* Owner Fund — copy the share card as plain text for WhatsApp / email */
+(function(){
+  var btn = document.getElementById('ofCopyBtn');
+  var card = document.getElementById('ofShare');
+  if (!btn || !card) return;
+
+  function pad(s, n) { s = String(s); return s.length >= n ? s.slice(0, n) : s + Array(n - s.length + 1).join(' '); }
+  function padL(s, n) { s = String(s); return s.length >= n ? s.slice(-n) : Array(n - s.length + 1).join(' ') + s; }
+
+  function buildText(){
+    var rows = card.querySelectorAll('.of-share-tbl tbody tr');
+    var lines = [];
+    lines.push('OWNER FUND - TRANSACTION SUMMARY');
+    lines.push('Current Link');
+    lines.push('Period: ' + (card.dataset.period || '-'));
+    lines.push('As on: ' + (card.dataset.asof || '-'));
+    lines.push('');
+    lines.push('LAST ' + rows.length + ' TRANSACTIONS');
+    var rule = Array(107).join('-');   // 106 chars, matches the row width below
+    lines.push(rule);
+    lines.push(pad('DATE', 12) + pad('REFERENCE', 26) + pad('DETAILS', 30)
+             + padL('IN', 12) + padL('OUT', 12) + padL('BALANCE', 14));
+    lines.push(rule);
+    var blank = /^[\u2014\u2013-]*$/;   // the table prints an em dash on an empty side
+    Array.prototype.forEach.call(rows, function(tr){
+      var c = tr.querySelectorAll('td');
+      if (c.length < 5) return;
+      var date  = c[0].textContent.trim();
+      var ref   = c[1].childNodes[0].textContent.trim();
+      var detEl = c[1].querySelector('small');
+      var det   = detEl ? detEl.textContent.trim() : '';
+      var inc   = c[2].textContent.trim();
+      var out   = c[3].textContent.trim();
+      var bal   = c[4].textContent.trim();
+      lines.push(
+        pad(date, 12) + pad(ref, 26) + pad(det, 30) +
+        padL(blank.test(inc) ? '' : '+' + inc, 12) +
+        padL(blank.test(out) ? '' : '-' + out, 12) +
+        padL(bal, 14)
+      );
+    });
+    lines.push(rule);
+    lines.push('BAKI RAQAM (Balance) : AED ' + (card.dataset.bal || '0.00'));
+    lines.push('Received (In)        : AED ' + (card.dataset.in || '0.00'));
+    lines.push('Paid (Out)           : AED ' + (card.dataset.out || '0.00'));
+    lines.push('');
+    lines.push('Note: Balance = Received - Paid for the selected period.');
+    return lines.join('\n');
+  }
+
+  function flash(ok){
+    var span = btn.querySelector('span');
+    var original = span.textContent;
+    btn.classList.toggle('is-done', ok);
+    span.textContent = ok ? 'Copied!' : 'Copy failed';
+    setTimeout(function(){ btn.classList.remove('is-done'); span.textContent = original; }, 1800);
+  }
+
+  function fallback(text){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  btn.addEventListener('click', function(){
+    var text = buildText();
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function(){ flash(true); }, function(){ flash(fallback(text)); });
+    } else {
+      flash(fallback(text));
+    }
   });
 })();
 </script>

@@ -166,6 +166,48 @@ def ensure_company_scope_columns(db) -> None:
         _scope_cols_checked = True
 
 
+_supplier_tables_ready: set = set()
+
+
+def _supplier_schema_key() -> str:
+    """Identify which database the supplier tables were ensured for."""
+    try:
+        from flask import current_app
+
+        cfg = current_app.config
+        return str(cfg.get("DATABASE_PATH") or cfg.get("DATABASE") or cfg.get("DATABASE_URL") or "")
+    except Exception:
+        return ""
+
+
+def ensure_supplier_tables() -> None:
+    """Create the supplier blueprint's tables when nothing has hit them yet.
+
+    app/supplier/routes.py owns the DDL for `suppliers` and
+    `supplier_payment_records`, but it only runs `_ensure_tables()` from inside
+    a supplier route. The owner-fund statement joins those tables, so on a
+    fresh database `/owner-fund` raised "no such table: supplier_payment_records",
+    which the route swallowed into a redirect back to itself — a redirect loop
+    and a broken page for any new install.
+
+    The result is cached per database file (not per process): a new install,
+    a restored backup or a fresh test database must still get its tables, while
+    repeated calls against the same file stay free. `_ensure_tables()` is
+    CREATE TABLE IF NOT EXISTS, so a repeat call would be harmless anyway.
+    """
+    key = _supplier_schema_key()
+    if key in _supplier_tables_ready:
+        return
+    try:
+        from .supplier.routes import _ensure_tables
+
+        _ensure_tables()
+        _supplier_tables_ready.add(key)
+    except Exception:
+        # Not ready (no app context / transient failure) — retry on next call.
+        pass
+
+
 def get_active_company(db) -> Optional[dict]:
     """Company profile for the session-selected company (switcher)."""
     return get_company_profile(db, active_company_id())

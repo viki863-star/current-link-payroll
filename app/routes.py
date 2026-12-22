@@ -39,7 +39,7 @@ from .backup_service import (
     auto_generate_supplier_statement_pdf,
 )
 from .database import open_db
-from .utils import get_company_profile, get_active_company, active_company_id, fmt_money_aed, rate_fmt, company_short_name, ensure_company_scope_columns
+from .utils import get_company_profile, get_active_company, active_company_id, fmt_money_aed, rate_fmt, company_short_name, ensure_company_scope_columns, ensure_supplier_tables
 from .excel_import import load_driver_records, upsert_driver_records
 from .pdf_driver_import import load_driver_records_from_pdf, load_driver_records_from_pdf_bytes
 from .pdf_vehicle_import import load_vehicle_records_from_pdf_bytes
@@ -19434,6 +19434,11 @@ def _salary_breakdown_for_source(db, source_table, source_id):
 
 def _owner_fund_statement(db, reverse: bool = True, filters=None):
     filters = filters or {"month": "", "movement": OWNER_FUND_MOVEMENT_OPTIONS[0], "entry_type": ENTRY_TYPE_OPTIONS[0], "search": ""}
+    # This statement joins supplier_payment_records / suppliers, whose DDL lives
+    # in the supplier blueprint and only runs when a supplier route is visited.
+    # Make sure they exist before the first JOIN — otherwise a fresh install
+    # fails with "no such table" and /owner-fund redirects into a loop.
+    ensure_supplier_tables()
     rows = []
     # Driver status + vehicle lookup — vehicle number + type shown in Details
     driver_status_map = {}
