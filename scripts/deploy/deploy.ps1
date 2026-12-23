@@ -28,6 +28,12 @@ if (-not $password) {
 # clobbered the first deploy's backup.
 $backupName = "app_backup_$(Get-Date -Format 'yyyy-MM-dd_HHmm')"
 
+# NOTE: no credential object is built here. ssh_run.py reads SERVER_HOST,
+# SERVER_USER and SERVER_ROOT_PASSWORD from .env itself and opens the session,
+# so the password is never turned into a SecureString, never passed as an
+# argument, and never appears in this process's command line. The read above
+# exists only to fail fast with a clear message when the key is missing.
+
 # Single-quoted here-string. bash variables and command substitutions pass
 # through untouched; the one value we do want from PowerShell is substituted
 # explicitly afterwards.
@@ -74,11 +80,6 @@ echo "=== Rollback if needed: git -C /opt/current-link/app reset --hard 99b649f 
 '@
 
 $remoteScript = $remoteScript.Replace('__BACKUP_NAME__', $backupName)
-
-$credential = New-Object System.Management.Automation.PSCredential(
-    $username,
-    (ConvertTo-SecureString $password -AsPlainText -Force)
-)
 
 Write-Host "=== Deployment Plan ==="
 Write-Host "1. SSH to server $server as $username"
