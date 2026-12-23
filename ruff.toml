@@ -1,0 +1,36 @@
+# Ruff configuration.
+#
+# The rule set is deliberately narrow. app/routes.py alone is ~22k lines, and
+# switching on style rules across a codebase this size buries real defects
+# under thousands of formatting nits. So there are two tiers:
+#
+#   blocking (this file's `select`):
+#       python -m ruff check .
+#     Only rules that indicate an actual defect - syntax errors, undefined
+#     names, broken comparisons. CI fails on these.
+#
+#   advisory (run on demand, never blocking):
+#       python -m ruff check . --select F401,F841,F541,I001,UP,SIM --exit-zero
+#     Unused imports/variables, unsorted imports, modernisation and
+#     simplification suggestions. Worth chipping away at, not worth a red
+#     build on a legacy tree.
+
+target-version = "py312"
+line-length = 120
+
+# Archived, generated and binary-heavy trees are not maintained code.
+extend-exclude = [
+    "archive",
+    "backups",
+    "generated",
+    "pdf_designs",
+    "media",
+]
+
+[lint]
+select = [
+    "E9",   # syntax errors (and a few genuine logic errors)
+    "F63",  # invalid comparisons and assertions
+    "F7",   # syntax errors in late-binding constructs (break/continue outside a loop)
+    "F82",  # undefined names - a NameError waiting to happen at runtime
+]

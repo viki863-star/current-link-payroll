@@ -1,0 +1,75 @@
+# Tests that were already failing before the hardening work began.
+#
+# This file is a BASELINE, not a to-do list. CI runs the full suite with every
+# entry below deselected and fails the build if anything else fails - so a
+# regression anywhere is caught, even inside a file on this list. The full
+# suite still runs separately as an informational step, so the true numbers
+# (currently 46 failed / 185 passed / 2 skipped) stay visible.
+#
+# When you fix one of these: delete its line here. Nothing else to change.
+# When you add a test: just let CI find it - do not add it here.
+#
+# Format: one pytest nodeid per line. '#' starts a comment.
+#
+# Why they fail: these are pre-existing business-logic assertions (for example
+# a missing "Prorata mode is active." banner, or a supplier VAT checklist that
+# the UI does not yet render). They are unrelated to the security, password and
+# CI changes, and were verified failing on a pristine checkout too.
+
+# --- test_workflows.py (30) ------------------------------------------------
+tests/test_workflows.py::test_admin_backup_routes_create_and_download_latest
+tests/test_workflows.py::test_admin_technician_jobs_filters_amount_notes_vehicle_and_staff
+tests/test_workflows.py::test_admin_technician_jobs_support_approve_all_and_pay_all
+tests/test_workflows.py::test_admin_technician_jobs_vehicle_filter_generates_full_report
+tests/test_workflows.py::test_customer_desk_can_add_and_archive_customer
+tests/test_workflows.py::test_customer_invoice_and_payment_archive_files_are_written
+tests/test_workflows.py::test_delete_driver_removes_related_records
+tests/test_workflows.py::test_driver_action_page_keeps_selected_kata_month
+tests/test_workflows.py::test_driver_archive_creates_month_snapshots_and_ledger
+tests/test_workflows.py::test_driver_monthly_kata_pdf_route_uses_selected_month_filename
+tests/test_workflows.py::test_driver_portal_shows_only_selected_month_kata_entries
+tests/test_workflows.py::test_driver_statement_carries_previous_month_balance_into_next_month
+tests/test_workflows.py::test_driver_transactions_page_shows_full_history_and_salary_paid_rows
+tests/test_workflows.py::test_existing_paid_salary_slip_can_be_updated
+tests/test_workflows.py::test_field_staff_archive_writes_paper_and_payment_ledgers
+tests/test_workflows.py::test_fleet_maintenance_tracks_advance_workshop_credit_and_partnership_split
+tests/test_workflows.py::test_full_kata_pdf_keeps_all_history_rows_across_pages
+tests/test_workflows.py::test_invoice_center_generates_tax_invoice_pdf_with_line_items
+tests/test_workflows.py::test_monthly_kata_pdf_uses_paper_style_summary_labels
+tests/test_workflows.py::test_owner_fund_filters_scope_statement_and_pdf_link
+tests/test_workflows.py::test_partial_advance_deduction_carries_remaining_balance
+tests/test_workflows.py::test_salary_slip_supports_custom_actual_paid_and_company_balance
+tests/test_workflows.py::test_salary_store_supports_prorata_from_duty_start
+tests/test_workflows.py::test_supplier_partnership_and_double_shift_flow_tracks_monthly_split
+tests/test_workflows.py::test_supplier_portal_and_partnership_statement_pdfs_download
+tests/test_workflows.py::test_technician_portal_can_edit_and_delete_pending_job
+tests/test_workflows.py::test_technician_portal_keeps_invalid_row_visible_and_saves_valid_rows
+tests/test_workflows.py::test_technician_portal_saves_multiple_rows_with_separate_attachments
+tests/test_workflows.py::test_technicians_page_filters_money_board_and_cards
+tests/test_workflows.py::test_transaction_rejects_invalid_amount
+
+# --- test_supplier_compliance.py (5) ---------------------------------------
+tests/test_supplier_compliance.py::test_invoice_form_shows_article_4_block
+tests/test_supplier_compliance.py::test_invoice_with_vat_requires_article_4_checklist
+tests/test_supplier_compliance.py::test_profile_and_documents_tab_render
+tests/test_supplier_compliance.py::test_small_supply_exception_art_6_1
+tests/test_supplier_compliance.py::test_supplier_list_shows_verification_badge
+
+# --- test_resign_approval_register.py (4) ----------------------------------
+tests/test_resign_approval_register.py::test_edit_form_has_status_select_and_profile_defaults_active
+tests/test_resign_approval_register.py::test_reactivate_clears_resign_date
+tests/test_resign_approval_register.py::test_resign_via_edit_form_sets_badge_and_locks_portal
+tests/test_resign_approval_register.py::test_resigned_staff_cannot_receive_new_advances
+
+# --- test_fleet_dashboard_page.py (2) --------------------------------------
+tests/test_fleet_dashboard_page.py::test_fleet_dashboard_empty_states
+tests/test_fleet_dashboard_page.py::test_fleet_dashboard_renders_new_design
+
+# --- test_driver_ids_and_salary_report.py (2) ------------------------------
+tests/test_driver_ids_and_salary_report.py::test_slip_delete_confirm_offers_owner_fund_choice
+tests/test_driver_ids_and_salary_report.py::test_slip_rerun_reuses_orphaned_payment_entry
+
+# --- one-offs --------------------------------------------------------------
+tests/test_battery_warranty.py::test_expiry_report_includes_battery_warranties
+tests/test_fleet_bulk.py::test_staff_job_new_bulk_submit
+tests/test_supplier_purchase.py::test_purchase_report_includes_tax_papers

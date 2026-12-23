@@ -630,7 +630,10 @@ def create_supplier_data_backup(app=None):
         
         conn.close()
         
-        # Mirror to local backup directory if configured
+        # Mirror to local backup directory if configured.
+        # Imported lazily: app.routes imports this module at load time, so a
+        # module-level import here would be circular and fail at start-up.
+        from .routes import _mirror_generated_file
         _mirror_generated_file(app, zip_path)
         
         message = f"Supplier data backup created: {len(backup_info['tables_backed_up'])} tables, {backup_info['total_records']} records"
@@ -720,7 +723,8 @@ def auto_generate_supplier_statement_pdf(app=None, party_code: str = "") -> dict
                 title="Supplier Statement of Account",
             )
         
-        # Mirror to local backup directory
+        # Mirror to local backup directory (lazy import: circular with app.routes)
+        from .routes import _mirror_generated_file
         _mirror_generated_file(app, pdf_path)
         
         # Also archive the statement record

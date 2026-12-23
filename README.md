@@ -285,7 +285,11 @@ Generated assets are stored inside:
 1. Install dependencies:
 
 ```powershell
+# Running the app only:
 py -m pip install -r requirements.txt
+
+# Developing (adds pytest, ruff and paramiko for the deploy helpers):
+py -m pip install -r requirements-dev.txt
 ```
 
 2. Start the app:
@@ -306,7 +310,7 @@ You can also use:
 
 ## Tests
 
-Run the basic workflow tests:
+Run the test suite:
 
 ```powershell
 py -m pytest -q
@@ -321,6 +325,41 @@ Current tests cover:
 - transaction validation
 - driver delete cleanup
 - owner fund edit and delete
+- owner fund share card (summary copy / print)
+- generated-file access security (path traversal and auth on `/public/`)
+
+## Lint and CI
+
+`ruff` is configured in `ruff.toml` with a deliberately narrow rule set —
+syntax errors, undefined names and broken comparisons only. Those are the
+rules that flag an actual defect; style rules on a ~22k-line legacy file would
+bury real problems under formatting noise.
+
+```powershell
+# Blocking rules - must be clean:
+py -m ruff check .
+
+# Advisory rules - reported, never fails the build:
+py -m ruff check . --exit-zero --statistics --select F401,F841,F541,I001,UP,SIM
+```
+
+`.github/workflows/ci.yml` runs both, plus the test suite, on every push and
+pull request. It pins Python to 3.12 to match the production Dockerfile.
+
+Tests are gated **per test, not per file**. `tests/known-failures.txt` lists
+the 46 assertions that were already failing before this work; CI runs
+everything else and fails the build if any of it breaks - so a *new* failure
+inside an already-failing file is caught too, which a file-level split would
+miss. The full baseline still runs as a separate informational step, so the
+real numbers stay visible and the list cannot rot unnoticed.
+
+```powershell
+# What CI blocks on (everything except the baseline):
+py scripts/tools/run_test_gate.py
+
+# Which baseline entries still fail, and which are now stale:
+py scripts/tools/run_test_gate.py --only-baseline
+```
 
 ## Public Deployment Ready
 

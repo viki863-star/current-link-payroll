@@ -16,6 +16,7 @@ from flask import (
     current_app,
     flash,
     has_request_context,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -10294,8 +10295,13 @@ def register_routes(app: Flask) -> None:
                             latest_payment = payment_rows[-1] if payment_rows else None
                             dr = db.execute("SELECT vehicle_no, photo_name, photo_data, photo_content_type FROM drivers WHERE driver_id=?", (driver_id,)).fetchone()
                             slip_payload = {
-                                "available_advance": float(statement_row["available_advance"] or 0.0),
-                                "deduction_amount": float(statement_row["total_deductions"] or 0.0),
+                                # existing_slip IS the statement row here — it is what was
+                                # just handed to _recalculate_salary_statement above.
+                                # statement_row belonged to a different route and is not
+                                # defined in this scope (it raised NameError). It is None
+                                # on a first-time payment, so default to zero.
+                                "available_advance": float(existing_slip["available_advance"] or 0.0) if existing_slip else 0.0,
+                                "deduction_amount": float(existing_slip["total_deductions"] or 0.0) if existing_slip else 0.0,
                                 "remaining_advance": statement_totals["remaining_advance"],
                                 "salary_after_deduction": statement_totals["salary_after_deduction"],
                                 "actual_paid_amount": statement_totals["actual_paid_amount"],

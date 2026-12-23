@@ -1,0 +1,17 @@
+# Everything the application needs at runtime, plus the tooling used to test
+# and lint it. Install with:
+#
+#     pip install -r requirements-dev.txt
+#
+# The production image installs requirements.txt only.
+-r requirements.txt
+
+# Test runner (tests/, pytest.ini)
+pytest==8.4.1
+
+# Linter - CI runs `python -m ruff check .` (see ruff.toml)
+ruff>=0.17,<1
+
+# Used by the local deploy helpers ssh_run.py / deploy_helper.py only;
+# nothing under app/ imports it, so it stays out of the runtime requirements.
+paramiko>=3.4

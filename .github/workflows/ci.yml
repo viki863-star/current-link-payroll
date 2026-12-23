@@ -1,0 +1,82 @@
+name: CI
+
+# Automatic checks: a linter that fails only on real defects, and a test gate
+# that fails when something which used to pass stops passing.
+#
+# Python is pinned to 3.12 to match the production Dockerfile, so a syntax
+# feature that only exists in the newer local interpreter (3.14) is caught
+# here rather than on the server.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ruff
+        run: pip install "ruff>=0.17,<1"
+
+      # Blocking: syntax errors, undefined names, broken comparisons.
+      # See ruff.toml for why this set is deliberately narrow.
+      - name: Real defects
+        run: ruff check .
+
+      # Advisory only - style and hygiene on a ~22k-line legacy file. Reported
+      # so the count is visible and can be chipped away at, but it never fails
+      # the build.
+      - name: Style (informational)
+        run: >
+          ruff check . --exit-zero --statistics
+          --select F401,F841,F541,I001,UP,SIM
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      # Cheap first: a typo in the baseline silently weakens the gate, because
+      # a --deselect that matches nothing simply lets the test run. This catches
+      # that before spending eight minutes on the suite.
+      - name: Baseline integrity
+        run: python scripts/tools/validate_baseline.py
+
+      # BLOCKING. Runs the whole suite except the tests listed in
+      # tests/known-failures.txt and fails if anything else fails. Because the
+      # deselection is per-test rather than per-file, a *new* failure inside an
+      # already-failing file is still caught. That is the point of the helper.
+      - name: Regression gate (must stay green)
+        run: python scripts/tools/run_test_gate.py
+
+      # Informational. The baseline tests are expected to fail; this step shows
+      # the true numbers and, more usefully, which entries have since been
+      # fixed and should be pruned from tests/known-failures.txt.
+      - name: Known-failure baseline (informational)
+        continue-on-error: true
+        run: python scripts/tools/run_test_gate.py --only-baseline
