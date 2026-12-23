@@ -10553,10 +10553,10 @@ def register_routes(app: Flask) -> None:
     @app.get("/generated/<path:filename>")
     @_login_required("admin", "driver", "supplier")
     def generated_file(filename: str):
-        if not _can_access_generated_file(filename):
+        target = _safe_generated_path(filename)
+        if target is None or not _can_access_generated_file(filename):
             flash("You do not have access to that file.", "error")
             return redirect(url_for(_role_home_endpoint()))
-        target = Path(app.config["GENERATED_DIR"]) / filename
         if target.exists():
             # conditional=True → ETag/If-None-Match (304 instead of re-sending
             # the whole PDF) + Range support so viewers can fetch in chunks.
@@ -10570,11 +10570,20 @@ def register_routes(app: Flask) -> None:
         return redirect(url_for(_role_home_endpoint()))
 
     @app.get("/public/<path:filename>")
+    @_login_required("admin")
     def public_file(filename: str):
+        """Serve the field-staff payroll PDFs (advances / jobs).
+
+        Both routes that produce these files are admin-only and link here from
+        the admin staff-profile page, so the files need a login too. The route
+        name is historical — the contents are not public.
+        """
         allowed_prefixes = ("staff_advances/", "staff_jobs/")
         if not filename.startswith(allowed_prefixes):
             abort(404)
-        target = Path(app.config["GENERATED_DIR"]) / filename
+        target = _safe_generated_path(filename)
+        if target is None:
+            abort(404)
         if target.exists():
             return send_file(target, as_attachment=False)
         abort(404)
@@ -21669,7 +21678,36 @@ def _timesheet_month_summary(calendar_days):
     }
 
 
+def _safe_generated_path(filename: str, root: str | None = None) -> Path | None:
+    """Resolve `filename` under the generated-files root, or None if it escapes.
+
+    A prefix check alone is not enough: "staff_advances/../../.env" passes
+    ``startswith("staff_advances/")`` yet resolves outside the root — which is
+    how .env could be read straight out of /public/. Werkzeug does not decode
+    %2e%2e for us either, so reject the literal ".." segment outright, then
+    confirm the resolved path still sits inside the root.
+    """
+    base_root = root if root is not None else current_app.config.get("GENERATED_DIR")
+    # Fail closed: an unset root must not silently fall back to the process
+    # working directory, or files would be served from wherever we were started.
+    if not base_root:
+        return None
+    base = Path(base_root).resolve()
+    candidate = Path(filename)
+    if candidate.is_absolute() or ".." in candidate.parts:
+        return None
+    resolved = (base / candidate).resolve()
+    try:
+        resolved.relative_to(base)
+    except ValueError:
+        return None
+    return resolved
+
+
 def _can_access_generated_file(filename: str) -> bool:
+    # A traversal attempt is denied before any role check — admin included.
+    if _safe_generated_path(filename) is None:
+        return False
     role = _current_role()
     if role == "admin":
         return True

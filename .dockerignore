@@ -6,3 +6,26 @@ __pycache__/
 generated/
 payroll.db
 verify_payroll.db
+
+# Secrets — never bake credentials into the image.
+# (Docker copies .env into the build context otherwise, and any layer that
+#  runs `COPY . .` ships it to whoever can pull the image.)
+.env*
+!.env.example
+
+# Local data, history and generated artifacts: restored or mounted at
+# runtime, not shipped. archive/ alone is ~230 MB of old zips.
+backups/
+archive/
+media/
+pdf_designs/
+plans/
+*.log
+
+# Editor / AI-tool / test caches
+.vscode/
+.kilo/
+.mimocode/
+.roo/
+.pytest_cache/
+.ruff_cache/

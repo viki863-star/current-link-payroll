@@ -173,6 +173,11 @@ def create_app(test_config: dict | None = None) -> Flask:
         MAIL_PASSWORD=os.getenv("MAIL_PASSWORD", "").strip(),
         MAIL_DEFAULT_SENDER=os.getenv("MAIL_DEFAULT_SENDER", "").strip(),
         MAIL_RECIPIENT=os.getenv("MAIL_RECIPIENT", "").strip(),
+        # Cap request bodies so a stray/huge upload cannot exhaust memory —
+        # Flask answers 413 before reading the stream into RAM.
+        MAX_CONTENT_LENGTH=int(os.getenv("MAX_CONTENT_LENGTH_MB", "50").strip() or "50")
+        * 1024
+        * 1024,
     )
 
     if test_config:
