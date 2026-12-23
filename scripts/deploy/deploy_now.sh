@@ -1,9 +1,25 @@
 #!/bin/bash
 
 # Deploy script for Current-Link Payroll
-SERVER="207.180.245.64"
-PASSWORD="CurrentLink2026Safe95"
+# Credentials are read from .env at the repo root - never hard-code them.
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ENV_FILE="$REPO_ROOT/.env"
+
+read_env() {
+    [ -f "$ENV_FILE" ] || return 1
+    grep -E "^$1=" "$ENV_FILE" | head -n 1 | cut -d= -f2-
+}
+
+SERVER="$(read_env SERVER_HOST)"
+PASSWORD="$(read_env SERVER_ROOT_PASSWORD)"
+SERVER="${SERVER:-207.180.245.64}"
 PROJECT_PATH="/opt/current-link/app"
+
+if [ -z "$PASSWORD" ]; then
+    echo "ERROR: SERVER_ROOT_PASSWORD not found in $ENV_FILE" >&2
+    echo "Add it there - deploy credentials must not live in source code." >&2
+    exit 1
+fi
 
 echo "=== Deploying to Production Server ==="
 echo "Server: $SERVER"

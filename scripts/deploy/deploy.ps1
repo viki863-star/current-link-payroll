@@ -1,10 +1,21 @@
 # Deploy script for Current Link Payroll
-# Server: 207.180.245.64
-# Password: CurrentLink2026Safe95
+# Credentials are read from .env at the repo root - never hard-code them.
 
-$server = "207.180.245.64"
-$username = "root"
-$password = "CurrentLink2026Safe95"
+function Get-EnvValue([string]$Name, [string]$Default = "") {
+    $envPath = Join-Path $PSScriptRoot "..\..\.env"
+    if (Test-Path $envPath) {
+        $line = Get-Content $envPath | Where-Object { $_ -match "^\s*$Name\s*=" } | Select-Object -First 1
+        if ($line) { return ($line -replace "^\s*$Name\s*=\s*", "").Trim() }
+    }
+    return $Default
+}
+
+$server = Get-EnvValue 'SERVER_HOST' '207.180.245.64'
+$username = Get-EnvValue 'SERVER_USER' 'root'
+$password = Get-EnvValue 'SERVER_ROOT_PASSWORD'
+if (-not $password) {
+    throw "SERVER_ROOT_PASSWORD not found in .env - add it there, do not put it in this script."
+}
 $projectPath = "/opt/current-link/app"
 
 # Convert password to secure string

@@ -2,14 +2,14 @@ DEPLOYMENT INSTRUCTIONS FOR CURRENT-LINK PAYROLL
 
 Server: 207.180.245.64
 Username: root
-Password: CurrentLink2026Safe95
+Password: see .env -> SERVER_ROOT_PASSWORD  (never hard-code it here)
 Project Path: /opt/current-link/app
 
 STEPS TO DEPLOY:
 
 1. SSH into server:
    ssh root@207.180.245.64
-   Password: CurrentLink2026Safe95
+   Password: read it from .env -> SERVER_ROOT_PASSWORD
 
 2. Create backup (DO NOT SKIP):
    cd /opt/current-link

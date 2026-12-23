@@ -1,12 +1,10 @@
 import paramiko, sys
 
-host = '207.180.245.64'
-user = 'root'
-password = 'CurrentLink2026Safe95'
+from deploy_credentials import HOST, PORT, USER, PASSWORD
 
 client = paramiko.SSHClient()
 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-client.connect(host, 22, user, password, timeout=15)
+client.connect(HOST, PORT, USER, PASSWORD, timeout=15)
 
 cmd = sys.stdin.read()
 stdin, stdout, stderr = client.exec_command(cmd, timeout=300)

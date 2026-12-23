@@ -1,18 +1,15 @@
 import paramiko, sys, time
 
+from deploy_credentials import HOST, PORT, USER, PASSWORD
+
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8', errors='replace')
 
-host = '207.180.245.64'
-port = 22
-user = 'root'
-password = 'CurrentLink2026Safe95'
-
 client = paramiko.SSHClient()
 client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-client.connect(host, port, user, password, timeout=15)
+client.connect(HOST, PORT, USER, PASSWORD, timeout=15)
 
 def run(cmd, timeout=30):
     print(f"$ {cmd}")
