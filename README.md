@@ -288,7 +288,8 @@ Generated assets are stored inside:
 # Running the app only:
 py -m pip install -r requirements.txt
 
-# Developing (adds pytest, ruff and paramiko for the deploy helpers):
+# Developing (adds pytest, ruff, paramiko for the deploy helpers, pymupdf
+# for the PDF assertions in the tests, and python-pptx for the deck builder):
 py -m pip install -r requirements-dev.txt
 ```
 
@@ -343,8 +344,24 @@ py -m ruff check .
 py -m ruff check . --exit-zero --statistics --select F401,F841,F541,I001,UP,SIM
 ```
 
-`.github/workflows/ci.yml` runs both, plus the test suite, on every push and
-pull request. It pins Python to 3.12 to match the production Dockerfile.
+The same job runs `scripts/tools/check_requirements.py`, which parses every
+import with `ast` and fails when a package is not declared in the requirements
+file that installs it. The check is **scope-aware**: code under `app/` must be
+satisfiable from `requirements.txt` alone, because that is all the production
+image installs, while `tests/` and `scripts/` may lean on `requirements-dev.txt`.
+
+It exists because two such gaps had already shipped — `openpyxl` missing from
+XLSX export, then `pymupdf` missing from the test gate — and neither was visible
+on a machine where the package happened to be installed by hand. The server also
+had `pdf2image`, `pillow-heif` and `pytesseract` installed without being
+declared, so a rebuild would have silently dropped document thumbnails and OCR.
+
+```powershell
+py scripts/tools/check_requirements.py
+```
+
+`.github/workflows/ci.yml` runs all of the above, plus the test suite, on every
+push and pull request. It pins Python to 3.12 to match the production Dockerfile.
 
 Tests are gated **per test, not per file**. `tests/known-failures.txt` lists
 the 46 assertions that were already failing before this work; CI runs
