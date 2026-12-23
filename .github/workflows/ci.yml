@@ -71,8 +71,28 @@ jobs:
       # tests/known-failures.txt and fails if anything else fails. Because the
       # deselection is per-test rather than per-file, a *new* failure inside an
       # already-failing file is still caught. That is the point of the helper.
+      #
+      # The raw log is not readable on a public repo without signing in, so the
+      # failures are echoed into the job's annotations and step summary, where
+      # anyone can see exactly which tests broke and why.
       - name: Regression gate (must stay green)
-        run: python scripts/tools/run_test_gate.py
+        run: |
+          python scripts/tools/run_test_gate.py 2>&1 | tee gate.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            {
+              echo "## Regression gate"
+              echo
+              echo '```'
+              grep -E '^(FAILED|ERROR)' gate.log || tail -n 60 gate.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            grep -E '^(FAILED|ERROR)' gate.log | head -n 50 | while IFS= read -r line; do
+              echo "::error title=Test regression::$line"
+            done
+            echo "::error title=Regression gate::${status} - see the step summary for the list"
+            exit "$status"
+          fi
 
       # Informational. The baseline tests are expected to fail; this step shows
       # the true numbers and, more usefully, which entries have since been
