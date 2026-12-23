@@ -10,6 +10,7 @@ passed the prefix check and resolved two levels above GENERATED_DIR, serving
 the deployment's secrets with no login at all. These tests pin the behaviour:
 traversal is rejected, and the legitimate PDF links still work.
 """
+import os
 from pathlib import Path
 
 from app.routes import _safe_generated_path
@@ -62,8 +63,19 @@ def test_safe_path_rejects_dotdot(app):
 
 
 def test_safe_path_rejects_absolute_paths(app):
+    """A path that is absolute *on this platform* must be rejected.
+
+    Absolute paths look different per OS, and a Windows drive path is just an
+    odd relative filename on POSIX - it would correctly resolve inside the
+    root. Asserting otherwise makes the test fail on Linux CI for the wrong
+    reason, so test the native form only.
+    """
+    if os.name == "nt":
+        evils = [r"C:\Windows\System32\config\SAM", r"\\server\share\secret.txt"]
+    else:
+        evils = ["/etc/passwd", "/root/.ssh/id_rsa"]
     with app.app_context():
-        for evil in ("/etc/passwd", "C:\\Windows\\System32\\config\\SAM"):
+        for evil in evils:
             assert _safe_generated_path(evil) is None, f"allowed: {evil}"
 
 
