@@ -29,7 +29,7 @@ git fetch origin main
 git reset --hard origin/main
 systemctl restart current-link
 systemctl status current-link --no-pager -l
-curl -I http://127.0.0.1:5000/login
+curl -I http://127.0.0.1:7860/login
 "@
 
 # Save commands to a file

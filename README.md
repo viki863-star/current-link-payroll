@@ -302,8 +302,12 @@ py serve.py
 3. Open:
 
 ```text
-http://127.0.0.1:5000
+http://127.0.0.1:7860
 ```
+
+`serve.py` listens on **7860** (see the `port=7860` in `serve.py` and `EXPOSE
+7860` in the Dockerfile); nginx proxies `currentlinkgc.com` to it. Nothing runs
+on 5000.
 
 You can also use:
 
@@ -454,8 +458,12 @@ The migration script preserves IDs and uses safe upserts by default, so rerunnin
 
 ```powershell
 docker build -t current-link-payroll .
-docker run -p 5000:5000 current-link-payroll
+docker run -p 7860:7860 current-link-payroll
 ```
+
+The container listens on 7860 (`serve.py` hardcodes it and the Dockerfile
+`EXPOSE`s it), so the published port has to be 7860 as well. Then open
+<http://127.0.0.1:7860>.
 
 ## Data Safety
 

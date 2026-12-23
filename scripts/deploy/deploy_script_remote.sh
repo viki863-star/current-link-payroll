@@ -43,7 +43,7 @@ echo ""
 
 # Step 6: Test application
 echo "=== Step 6: Testing application ==="
-curl -I http://127.0.0.1:5000/login 2>/dev/null | head -5
+curl -I http://127.0.0.1:7860/login 2>/dev/null | head -5
 echo ""
 
 echo "=== DEPLOYMENT COMPLETED ==="

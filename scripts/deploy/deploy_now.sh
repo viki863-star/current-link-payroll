@@ -49,19 +49,21 @@ echo "5. Checking service status..."
 systemctl status current-link --no-pager -l
 
 echo "6. Testing application..."
-curl -I http://127.0.0.1:5000/login
+# serve.py listens on 7860; nothing is listening on 5000 on this server.
+curl -s -o /dev/null -w "direct :7860 -> %{http_code}\n" http://127.0.0.1:7860/login
+curl -s -o /dev/null -w "nginx  :80    -> %{http_code}\n" http://127.0.0.1/login
 
 echo ""
 echo "=== Deployment Complete ==="
 echo "Backup: $BACKUP_NAME"
 echo "Service: current-link"
-echo "Check if application is running properly."
+echo "Check the application at: https://currentlinkgc.com"
 EOF
 
 if [ $? -eq 0 ]; then
     echo ""
     echo "✅ Deployment successful!"
-    echo "You can check the application at: http://207.180.245.64:5000"
+    echo "You can check the application at: https://currentlinkgc.com"
 else
     echo ""
     echo "❌ Deployment failed. Check SSH connection and credentials."

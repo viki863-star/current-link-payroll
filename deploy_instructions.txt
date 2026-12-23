@@ -31,7 +31,7 @@ STEPS TO DEPLOY:
    systemctl status current-link --no-pager -l
 
 7. Test application:
-   curl -I http://127.0.0.1:5000/login
+   curl -I http://127.0.0.1:7860/login
 
 HYBRID PC MIRROR SETUP:
 
