@@ -15,3 +15,14 @@ ruff>=0.17,<1
 # Used by the local deploy helpers ssh_run.py / deploy_helper.py only;
 # nothing under app/ imports it, so it stays out of the runtime requirements.
 paramiko>=3.4
+
+# Tests read generated PDFs back to assert on their rendered content
+# (tests/test_invoice_discount.py imports pymupdf directly). This was the one
+# thing that turned the CI regression gate red on its first run: it was on the
+# developer machine, absent from requirements, so a clean runner could not
+# import the test module.
+pymupdf>=1.24,<2
+
+# scripts/tools/create_pitch_deck.py - a one-off deck builder, not part of the
+# app or the test suite, so it belongs here rather than in the runtime image.
+python-pptx>=0.6.23,<2

@@ -16,3 +16,22 @@ google-genai>=1.0.0
 # Was missing entirely, so a fresh `pip install -r requirements.txt` produced an
 # image where every XLSX export raised ImportError.
 openpyxl>=3.1,<4
+
+# PDF -> image and OCR for document thumbnails and text extraction
+# (app/documents/routes.py, app/fleet/routes.py). The server already has
+# pdftoppm (poppler) and tesseract installed, but these Python packages were
+# added by hand and never declared - a rebuilt image would silently lose
+# thumbnails and OCR. All three imports are guarded, so absence degrades the
+# feature rather than crashing; declaring them makes the feature actually ship.
+pdf2image>=1.17,<2
+pillow-heif>=1.8,<2
+pytesseract>=0.3.13,<1
+
+# Imported directly by app code, but until now they only ever arrived as transitive
+# Flask/Jinja2 dependencies. Declaring them keeps a fresh install honest: if a
+# future Flask release stops pulling one of these in, requirements.txt says so
+# instead of the app failing at import time. Lower bounds only, so Flask stays
+# free to move them forward.
+Werkzeug>=3.1
+click>=8.1.3
+MarkupSafe>=2.1.1

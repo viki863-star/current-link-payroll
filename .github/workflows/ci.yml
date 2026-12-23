@@ -1,7 +1,8 @@
 name: CI
 
-# Automatic checks: a linter that fails only on real defects, and a test gate
-# that fails when something which used to pass stops passing.
+# Automatic checks: a linter that fails only on real defects, a dependency
+# check that fails when an import is not declared, and a test gate that fails
+# when something which used to pass stops passing.
 #
 # Python is pinned to 3.12 to match the production Dockerfile, so a syntax
 # feature that only exists in the newer local interpreter (3.14) is caught
@@ -35,6 +36,18 @@ jobs:
       # See ruff.toml for why this set is deliberately narrow.
       - name: Real defects
         run: ruff check .
+
+      # Blocking: an import that is not declared in the requirements file that
+      # installs it works on a developer's machine (where it arrived by hand or
+      # as a transitive dep) and breaks on the next fresh install. That is how
+      # openpyxl went missing from XLSX export and pymupdf from the test gate.
+      #
+      # app/ must be covered by requirements.txt alone, because that is all the
+      # production image installs; tests/ and scripts/ may lean on
+      # requirements-dev.txt. Uses only the standard library, so this job does
+      # not need the runtime requirements installed.
+      - name: Declared dependencies
+        run: python scripts/tools/check_requirements.py
 
       # Advisory only - style and hygiene on a ~22k-line legacy file. Reported
       # so the count is visible and can be chipped away at, but it never fails

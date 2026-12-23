@@ -7,7 +7,7 @@ from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table,
                                  TableStyle, Image, PageBreak, KeepTogether, HRFlowable)
 from reportlab.lib.colors import HexColor, white, black
 from reportlab.pdfgen import canvas as cv
-from PyPDF2 import PdfMerger
+from pypdf import PdfWriter
 import os, tempfile
 
 W, H = A4
@@ -436,7 +436,9 @@ c.save()
 # ═══════════════════════════════════════════════════
 # MERGE COVER + INNER PAGES
 # ═══════════════════════════════════════════════════
-merger = PdfMerger()
+# pypdf's PdfWriter is the maintained replacement for PyPDF2's PdfMerger
+# (removed from pypdf), so this tool needs no deprecated package.
+merger = PdfWriter()
 merger.append(cover_pdf)
 merger.append(TEMP)
 merger.write(OUT)
